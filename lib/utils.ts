@@ -9,11 +9,11 @@ export function cn(...inputs: ClassValue[]) {
 // 숫자 문자열에서 숫자 추출 (쉼표, 원화 등 제거)
 export function parseNumberFromString(value: string): number {
   if (!value || typeof value !== 'string') return 0;
-  
+
   // 쉼표, 원화, 공백 제거 후 숫자만 추출
   const cleaned = value.replace(/[^\d.-]/g, '');
   const parsed = parseFloat(cleaned);
-  
+
   return isNaN(parsed) ? 0 : parsed;
 }
 
@@ -22,7 +22,7 @@ export function safeMax(values: number[]): number {
   if (!Array.isArray(values) || values.length === 0) {
     return 0;
   }
-  
+
   const validValues = values.filter(v => typeof v === 'number' && !isNaN(v));
   return validValues.length > 0 ? Math.max(...validValues) : 0;
 }
@@ -31,7 +31,7 @@ export function safeMin(values: number[]): number {
   if (!Array.isArray(values) || values.length === 0) {
     return 0;
   }
-  
+
   const validValues = values.filter(v => typeof v === 'number' && !isNaN(v));
   return validValues.length > 0 ? Math.min(...validValues) : 0;
 }
@@ -40,10 +40,10 @@ export function safeAverage(values: number[]): number {
   if (!Array.isArray(values) || values.length === 0) {
     return 0;
   }
-  
+
   const validValues = values.filter(v => typeof v === 'number' && !isNaN(v));
   if (validValues.length === 0) return 0;
-  
+
   const sum = validValues.reduce((acc, val) => acc + val, 0);
   return sum / validValues.length;
 }
@@ -52,12 +52,12 @@ export function safeNumber(value: any, defaultValue: number = 0): number {
   if (typeof value === 'number' && !isNaN(value)) {
     return value;
   }
-  
+
   if (typeof value === 'string') {
     const parsed = parseFloat(value);
     return !isNaN(parsed) ? parsed : defaultValue;
   }
-  
+
   return defaultValue;
 }
 
@@ -71,12 +71,12 @@ export function safeNumber(value: any, defaultValue: number = 0): number {
  */
 export function getLatestCostHistory(costHistory?: CostHistory[]): CostHistory | null {
   if (!costHistory || costHistory.length === 0) return null;
-  
+
   // 날짜순으로 정렬하여 가장 최근 이력 반환
-  const sorted = [...costHistory].sort((a, b) => 
+  const sorted = [...costHistory].sort((a, b) =>
     new Date(b.date).getTime() - new Date(a.date).getTime()
   );
-  
+
   return sorted[0];
 }
 
@@ -94,7 +94,7 @@ export function calculateCostRatio(budget: number, actualCost: number): number {
 export function determineProjectStatus(costRatio: number, currentStatus: string): string {
   // 완료된 프로젝트는 상태 변경하지 않음
   if (currentStatus === "완료") return currentStatus;
-  
+
   if (costRatio >= 95) {
     return "진행 중(관리필요)";
   } else if (costRatio >= 70) {
@@ -111,14 +111,14 @@ export function determineProjectStatus(costRatio: number, currentStatus: string)
  */
 export function syncProjectWithCostHistory(project: Project): Project {
   const latestHistory = getLatestCostHistory(project.costHistory);
-  
+
   if (!latestHistory) {
     return project;
   }
-  
+
   const costRatio = calculateCostRatio(latestHistory.budget, latestHistory.actualCost);
   const newStatus = determineProjectStatus(costRatio, project.status);
-  
+
   return {
     ...project,
     budget: latestHistory.budget,
@@ -155,8 +155,16 @@ export function getCostRatioColor(costRatio: number): string {
 export function getCurrentCostRatio(project: Project): number {
   const latestHistory = getLatestCostHistory(project.costHistory);
   if (!latestHistory) return 0;
-  
+
   return calculateCostRatio(latestHistory.budget, latestHistory.actualCost);
+}
+
+/**
+ * 숫자를 한국 원화 형식으로 포맷팅 (쉼표 포함)
+ */
+export function formatKRW(value: number): string {
+  if (value === undefined || value === null) return "0원";
+  return new Intl.NumberFormat('ko-KR').format(Math.round(value)) + "원";
 }
 
 /**

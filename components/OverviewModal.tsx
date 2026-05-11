@@ -4,12 +4,12 @@ import React, { useState, useMemo } from 'react';
 import { NativeModal, NativeModalHeader, NativeModalTitle, NativeModalContent } from '@/components/ui/native-modal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { 
-  BarChart3, 
-  TrendingUp, 
-  TrendingDown, 
-  AlertTriangle, 
-  CheckCircle2, 
+import {
+  BarChart3,
+  TrendingUp,
+  TrendingDown,
+  AlertTriangle,
+  CheckCircle2,
   Clock,
   DollarSign,
   Users,
@@ -19,6 +19,7 @@ import {
   Download,
   RefreshCw
 } from 'lucide-react';
+import { formatKRW } from '@/lib/utils';
 
 interface OverviewModalProps {
   open: boolean;
@@ -146,17 +147,17 @@ export default function OverviewModal({ open, onClose, projects }: OverviewModal
 
   // 긴급 알림
   const alerts = useMemo(() => {
-    const urgentProjects = projects.filter(p => 
-      p.status === '진행 중(관리필요)' || 
+    const urgentProjects = projects.filter(p =>
+      p.status === '진행 중(관리필요)' ||
       (p.actualCost / p.budget) > 0.9
     );
-    
+
     return urgentProjects.map(project => ({
       id: project.id,
       title: project.name,
       type: (project.actualCost / project.budget) > 0.9 ? 'budget' : 'schedule',
-      message: (project.actualCost / project.budget) > 0.9 
-        ? '예산 90% 초과' 
+      message: (project.actualCost / project.budget) > 0.9
+        ? '예산 90% 초과'
         : '일정 지연 위험',
       severity: 'high' as const
     }));
@@ -168,7 +169,7 @@ export default function OverviewModal({ open, onClose, projects }: OverviewModal
         <NativeModalTitle showCloseButton onClose={onClose}>
           📊 전체 현황 대시보드
         </NativeModalTitle>
-        
+
         {/* 탭 네비게이션 */}
         <div className="flex mt-4 bg-gray-100 rounded-lg p-1">
           <Button
@@ -221,9 +222,9 @@ export default function OverviewModal({ open, onClose, projects }: OverviewModal
             <div className="grid grid-cols-2 gap-3">
               {statCards.map((card, index) => {
                 const Icon = card.icon;
-                const TrendIcon = card.changeType === 'increase' ? TrendingUp : 
-                                 card.changeType === 'decrease' ? TrendingDown : Clock;
-                
+                const TrendIcon = card.changeType === 'increase' ? TrendingUp :
+                  card.changeType === 'decrease' ? TrendingDown : Clock;
+
                 return (
                   <div
                     key={index}
@@ -231,15 +232,14 @@ export default function OverviewModal({ open, onClose, projects }: OverviewModal
                   >
                     <div className="flex items-center justify-between mb-2">
                       <Icon className={`h-5 w-5 ${card.color}`} />
-                      <div className={`flex items-center gap-1 text-xs ${
-                        card.changeType === 'increase' ? 'text-green-600' :
+                      <div className={`flex items-center gap-1 text-xs ${card.changeType === 'increase' ? 'text-green-600' :
                         card.changeType === 'decrease' ? 'text-red-600' : 'text-gray-600'
-                      }`}>
+                        }`}>
                         <TrendIcon className="h-3 w-3" />
                         <span>{Math.abs(card.change)}%</span>
                       </div>
                     </div>
-                    
+
                     <div className="mb-1">
                       <div className={`text-2xl font-bold ${card.color}`}>
                         {card.value}
@@ -248,7 +248,7 @@ export default function OverviewModal({ open, onClose, projects }: OverviewModal
                         {card.title}
                       </div>
                     </div>
-                    
+
                     <div className="text-xs text-gray-500">
                       {card.description}
                     </div>
@@ -263,7 +263,7 @@ export default function OverviewModal({ open, onClose, projects }: OverviewModal
                 <MapPin className="h-5 w-5 text-gray-600" />
                 <h3 className="font-semibold text-gray-800">지역별 현황</h3>
               </div>
-              
+
               <div className="space-y-3">
                 {locationStats.map((location, index) => (
                   <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
@@ -273,7 +273,7 @@ export default function OverviewModal({ open, onClose, projects }: OverviewModal
                     </div>
                     <div className="text-right">
                       <div className="font-semibold text-gray-800">
-                        ₩{(location.budget / 100000000).toFixed(1)}억
+                        {formatKRW(location.budget)}
                       </div>
                       <div className="text-xs text-gray-500">총 예산</div>
                     </div>
@@ -293,7 +293,7 @@ export default function OverviewModal({ open, onClose, projects }: OverviewModal
               <p className="text-sm text-gray-600 mb-4">
                 지난 {timeRange === 'today' ? '24시간' : timeRange === 'week' ? '7일' : '30일'} 동안의 프로젝트 동향
               </p>
-              
+
               <div className="grid grid-cols-2 gap-4 mt-6">
                 <div className="bg-white rounded-lg p-4">
                   <div className="text-2xl font-bold text-green-600">+{stats.inProgress}</div>

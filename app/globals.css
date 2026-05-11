@@ -13,7 +13,54 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ===== LEAFLET 지도 스타일 ===== */
+/* ===== Glassmorphism Utilities (NEW) ===== */
+.glassmorphism {
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+}
+
+.glassmorphism-dark {
+  background: rgba(17, 25, 40, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.125);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); 
+}
+
+/* Pulsing Animation for Maps (NEW) */
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.33);
+  }
+  80%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-dot {
+  0% {
+    transform: scale(0.8);
+  }
+  50% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(0.8);
+  }
+}
+
+/* LEAFLET 지도 스타일 */
 .leaflet-container {
   z-index: 1;
 }
@@ -175,7 +222,8 @@ body {
 .leaflet-popup-content-wrapper {
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  background: white;
+  background: rgba(255, 255, 255, 0.9); /* Slight transparency */
+  backdrop-filter: blur(4px); /* Glass effect for popups too */
   border: 1px solid #e5e7eb;
 }
 
@@ -185,15 +233,16 @@ body {
 }
 
 .leaflet-popup-tip {
-  background: white;
+  background: rgba(255, 255, 255, 0.9);
   border: 1px solid #e5e7eb;
 }
 
 .custom-popup .leaflet-popup-content-wrapper {
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  border: 1px solid #e5e7eb;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  border: 1px solid rgba(255,255,255,0.5);
+  backdrop-filter: blur(8px);
 }
 
 .custom-popup .leaflet-popup-content {
@@ -202,8 +251,8 @@ body {
 }
 
 .custom-popup .leaflet-popup-tip {
-  background: white;
-  border: 1px solid #e5e7eb;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255,255,255,0.5);
 }
 
 .custom-popup .leaflet-popup-close-button {
@@ -215,7 +264,7 @@ body {
 
 .custom-popup .leaflet-popup-close-button:hover {
   color: #374151;
-  background: #f3f4f6;
+  background: rgba(243, 244, 246, 0.8);
   border-radius: 4px;
 }
 
@@ -252,7 +301,8 @@ body {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #f9fafb;
+  background: rgba(249, 250, 251, 0.9); /* Slightly transparent */
+  backdrop-filter: blur(4px);
   border-bottom: 1px solid #e5e7eb;
 }
 
@@ -273,7 +323,7 @@ body {
   display: flex;
   align-items: center;
   min-height: 40px;
-  background-color: #f9fafb;
+  background-color: transparent; /* Changed for glass effect consideration */
 }
 
 .gantt-left-header .grid {
@@ -296,7 +346,7 @@ body {
 .gantt-left-row {
   padding: 12px;
   border-bottom: 1px solid #eee;
-  background-color: #f9fafb;
+  background-color: transparent; /* Allow background to show through if needed, or keep simple */
 }
 
 .gantt-right-lane {
@@ -318,11 +368,15 @@ body {
   background: #6b7280;
   transition: all 0.3s ease;
   z-index: 5;
+  /* Glass effect for bars */
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  border: 1px solid rgba(255,255,255,0.2); 
 }
 
 .gantt-bar:hover {
   z-index: 10;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  filter: brightness(1.1);
 }
 
 /* 진행률별 색상 */
@@ -337,11 +391,13 @@ body {
 /* ===== 대시보드 스타일 ===== */
 .tab-navigation {
   display: flex;
-  background: white;
+  background: rgba(255, 255, 255, 0.7); /* Glass */
+  backdrop-filter: blur(12px);
   border-radius: 12px;
   padding: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
   margin-bottom: 24px;
+  border: 1px solid rgba(255,255,255,0.6);
 }
 
 .tab-button {
@@ -358,13 +414,14 @@ body {
 }
 
 .tab-button.active {
-  background: #3b82f6;
+  background: rgba(59, 130, 246, 0.9);
   color: white;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  backdrop-filter: blur(4px);
 }
 
 .tab-button:hover:not(.active) {
-  background: #f1f5f9;
+  background: rgba(241, 245, 249, 0.8);
   color: #475569;
 }
 
@@ -383,28 +440,31 @@ body {
   height: 56px;
   border-radius: 50%;
   border: none;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 20px;
+  backdrop-filter: blur(8px);
 }
 
 .floating-action-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
 }
 
 .floating-action-btn.primary {
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(29, 78, 216, 0.9));
   color: white;
+  border: 1px solid rgba(255,255,255,0.2);
 }
 
 .floating-action-btn.secondary {
-  background: white;
+  background: rgba(255, 255, 255, 0.9);
   color: #64748b;
+  border: 1px solid rgba(255,255,255,0.5);
 }
 
 .stats-grid {
@@ -415,17 +475,19 @@ body {
 }
 
 .stat-card {
-  background: white;
+  background: rgba(255, 255, 255, 0.75); /* Glass */
+  backdrop-filter: blur(12px);
   border-radius: 16px;
   padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.6);
   transition: all 0.2s ease;
 }
 
 .stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.85);
 }
 
 .stat-header {
@@ -443,6 +505,8 @@ body {
   align-items: center;
   justify-content: center;
   font-size: 24px;
+  background: rgba(255,255,255,0.5); /* Inner glass */
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
 }
 
 .stat-value {
@@ -450,6 +514,7 @@ body {
   font-weight: 700;
   color: #1e293b;
   margin-bottom: 4px;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.05);
 }
 
 .stat-label {

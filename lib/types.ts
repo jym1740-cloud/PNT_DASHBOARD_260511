@@ -38,6 +38,15 @@ export interface CostHistory {
   note?: string;
   manager: string; // 입력한 담당자
   changeReason?: string; // 변경 사유
+
+  // 회사 견적 핵심 관리 항목 (제조/제어 인건비)
+  manufacturingLaborCost?: number; // 제조인건비 실적
+  manufacturingLaborBudget?: number; // 제조인건비 예산
+  controlLaborCost?: number; // 제어인건비 실적
+  controlLaborBudget?: number; // 제어인건비 예산
+
+  // 추가된 필드: 자재/경비 매입 금액 (누적 계산용)
+  purchaseAmount?: number;
 }
 
 export interface EquipmentHistory {

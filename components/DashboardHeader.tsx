@@ -47,7 +47,7 @@ export default function DashboardHeader({
     const hours = String(date.getHours()).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
     const seconds = String(date.getSeconds()).padStart(2, '0');
-    
+
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
   };
 
@@ -55,7 +55,7 @@ export default function DashboardHeader({
   const getRelativeTime = (date: Date) => {
     const now = new Date();
     const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    
+
     if (diffInSeconds < 60) {
       return '방금 전';
     } else if (diffInSeconds < 3600) {
@@ -71,56 +71,61 @@ export default function DashboardHeader({
   };
 
   return (
-    <header className="sticky top-0 z-10 backdrop-blur supports-[backdrop-filter]:bg-white/60 bg-white/80 border-b">
-      <div className="max-w-7xl mx-auto px-4 py-4">
+    <header className="sticky top-0 z-50 border-b border-white/20 glassmorphism shadow-sm transition-all duration-300">
+      <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
         {/* 메인 헤더 */}
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-3">
-            <Image 
-              src="/pnt_logo.png" 
-              alt="PNT 로고" 
-              width={64} 
-              height={64} 
-              className="h-12 w-12 sm:h-16 sm:w-16"
-            />
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3 group cursor-pointer">
+            <div className="relative">
+              <div className="absolute inset-0 bg-blue-500 rounded-full blur opacity-20 group-hover:opacity-30 transition-opacity"></div>
+              <Image
+                src="/pnt_logo.png"
+                alt="PNT 로고"
+                width={64}
+                height={64}
+                className="relative h-12 w-12 sm:h-14 sm:w-14 object-contain transition-transform group-hover:scale-105"
+              />
+            </div>
             <div>
-              <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-gray-900">프로젝트 운영 대시보드</h1>
-              <p className="text-xs sm:text-sm text-gray-600 hidden sm:block">프로젝트 관리 및 운영 현황</p>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900 drop-shadow-sm">Project Operation Dashboard</h1>
+              <p className="text-xs sm:text-sm text-gray-500 font-medium hidden sm:block">Global Project Management & Monitoring System</p>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="relative hidden sm:block">
-              <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-              <Input 
-                value={query} 
-                onChange={(e) => onQueryChange(e.target.value)} 
-                placeholder="프로젝트 검색..." 
-                className="pl-10 w-48 lg:w-80 h-10 border-gray-200 focus:border-blue-500" 
+            <div className="relative hidden sm:block group">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Search className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+              </div>
+              <Input
+                value={query}
+                onChange={(e) => onQueryChange(e.target.value)}
+                placeholder="Search projects..."
+                className="pl-10 w-48 lg:w-80 h-10 border-gray-200/60 bg-white/40 backdrop-blur-sm focus:bg-white/80 focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/10 transition-all rounded-xl shadow-sm"
               />
             </div>
             <Select onValueChange={(v) => onStatusFilterChange(v)} value={statusFilter}>
-              <SelectTrigger className="w-32 sm:w-44 h-10 border-gray-200">
-                <SelectValue placeholder="상태" />
+              <SelectTrigger className="w-32 sm:w-40 h-10 border-gray-200/60 bg-white/40 backdrop-blur-sm focus:bg-white/80 rounded-xl shadow-sm">
+                <SelectValue placeholder="Status" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">전체</SelectItem>
-                <SelectItem value="계획">계획</SelectItem>
-                <SelectItem value="진행 중">진행 중</SelectItem>
-                <SelectItem value="진행 중(관리필요)">진행 중<br/>(관리필요)</SelectItem>
-                <SelectItem value="일시 중단">일시 중단</SelectItem>
-                <SelectItem value="완료">완료</SelectItem>
+              <SelectContent className="glassmorphism border-white/40">
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="계획">Planning</SelectItem>
+                <SelectItem value="진행 중">In Progress</SelectItem>
+                <SelectItem value="진행 중(관리필요)">Needs Care</SelectItem>
+                <SelectItem value="일시 중단">Paused</SelectItem>
+                <SelectItem value="완료">Completed</SelectItem>
               </SelectContent>
             </Select>
-            <Button onClick={onCreate} className="h-10 px-3 sm:px-6 bg-blue-600 hover:bg-blue-700">
-              <Plus className="h-4 w-4 sm:mr-2"/>
-              <span className="hidden sm:inline">신규 프로젝트</span>
+            <Button onClick={onCreate} className="h-10 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all rounded-xl border border-white/20">
+              <Plus className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline font-medium">New Project</span>
             </Button>
-            <Button 
-              onClick={onHelpOpen} 
-              variant="ghost" 
+            <Button
+              onClick={onHelpOpen}
+              variant="ghost"
               size="icon"
-              className="h-10 w-10 text-gray-600 hover:text-blue-600"
-              title="도움말"
+              className="h-10 w-10 text-gray-500 hover:text-blue-600 hover:bg-blue-50/50 rounded-xl transition-colors"
+              title="Help"
             >
               <HelpCircle className="h-5 w-5" />
             </Button>
@@ -128,32 +133,37 @@ export default function DashboardHeader({
         </div>
 
         {/* 업데이트 상태 바 */}
-        <div className="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-2 border">
-          <div className="flex items-center gap-2 text-sm text-gray-600">
-            <Clock className="h-4 w-4" />
-            <span className="font-medium">마지막 업데이트:</span>
-            <span className="font-mono bg-white px-2 py-1 rounded border">
+        <div className="flex items-center justify-between bg-white/30 backdrop-blur-md rounded-xl px-4 py-2.5 border border-white/40 shadow-sm">
+          <div className="flex items-center gap-3 text-sm text-gray-600">
+            <div className="flex items-center gap-1.5 bg-white/50 px-2 py-1 rounded-lg border border-white/50">
+              <Clock className="h-3.5 w-3.5 text-blue-500" />
+              <span className="font-semibold text-gray-700 text-xs text-nowrap">Last Update</span>
+            </div>
+            <span className="font-mono text-gray-800 hidden sm:inline text-xs sm:text-sm">
               {formatDateTime(lastUpdateTime)}
             </span>
-            <span className="text-gray-500">
+            <span className="text-gray-500 text-xs sm:text-sm font-medium">
               ({getRelativeTime(lastUpdateTime)})
             </span>
           </div>
-          
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 text-xs text-gray-500">
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-              <span>실시간 동기화</span>
+
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-green-600 bg-green-50/50 px-2 py-1 rounded-lg border border-green-100/50 hidden sm:flex">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+              </span>
+              <span>Live Sync</span>
             </div>
             <Button
               onClick={handleManualUpdate}
               variant="outline"
               size="sm"
-              className="h-7 px-3 text-xs"
+              className="h-8 px-3 text-xs border-gray-200/60 bg-white/50 hover:bg-white hover:text-blue-600 transition-all rounded-lg shadow-sm"
               disabled={isUpdating}
             >
-              <RefreshCw className={`h-3 w-3 mr-1 ${isUpdating ? 'animate-spin' : ''}`} />
-              {isUpdating ? '업데이트 중...' : '수동 업데이트'}
+              <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isUpdating ? 'animate-spin text-blue-500' : 'text-gray-500'}`} />
+              {isUpdating ? 'Updating...' : 'Manual Sync'}
             </Button>
           </div>
         </div>

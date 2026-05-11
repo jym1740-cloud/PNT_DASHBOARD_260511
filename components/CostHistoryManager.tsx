@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertCircle, Plus, Edit, Trash2, Save, X, TrendingUp, DollarSign, Calendar, BarChart3 } from 'lucide-react';
+import { Plus, Edit, Trash2, Save, X, TrendingUp, DollarSign, Calendar, BarChart3, Users, Settings } from 'lucide-react';
 import {
   ComposedChart,
   Bar,
@@ -16,11 +16,10 @@ import {
   Tooltip,
   ResponsiveContainer,
   ReferenceLine,
-  Cell,
-  Legend
+  Cell
 } from 'recharts';
 import { CostHistory } from '@/lib/types';
-import { safeMax, safeMin, safeNumber } from '@/lib/utils';
+import { safeNumber } from '@/lib/utils';
 
 interface CostHistoryManagerProps {
   projectId: string;
@@ -45,807 +44,428 @@ export default function CostHistoryManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<Partial<CostHistory>>({});
 
-  // 현재 값 업데이트 함수
-  const updateCurrentValues = useCallback((historyArray: CostHistory[]) => {
-    try {
-      if (!Array.isArray(historyArray) || historyArray.length === 0) {
-        console.log('updateCurrentValues: 빈 이력 배열');
-        return;
-      }
+  // 최신 데이터에서 예산 초기값 추출
+  const latestHistory = useMemo(() => {
+    if (history.length === 0) return null;
+    return [...history].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+  }, [history]);
 
-      console.log('updateCurrentValues 호출됨:', historyArray);
-      
-      // 테이블 표시 순서와 일치하도록 첫 번째 항목을 최신 이력으로 사용
-      const latestHistory = historyArray[0];
-      
-      console.log('최신 이력 기반으로 현재값 업데이트 (테이블 표시 순서 기준):', latestHistory);
-      
-      // 안전한 값 변환
-      const budget = safeNumber(latestHistory.budget, 0);
-      const actualCost = safeNumber(latestHistory.actualCost, 0);
-      
-      // 투입률 계산
-      const costRatio = budget > 0 ? (actualCost / budget) * 100 : 0;
-      
-      console.log('계산된 값들:', { budget, actualCost, costRatio });
-      
-    } catch (error) {
-      console.error('updateCurrentValues 실행 중 오류:', error);
-    }
-  }, []);
+  // 상단 예산 상태
+  const [projectBudget, setProjectBudget] = useState(latestHistory?.budget || currentBudget || 0);
+  const [mfgBudget, setMfgBudget] = useState(latestHistory?.manufacturingLaborBudget || 0);
+  const [ctrlBudget, setCtrlBudget] = useState(latestHistory?.controlLaborBudget || 0);
 
   // 투입률 계산 함수
   const calculateCostRatio = useCallback((budget: number, actualCost: number): number => {
     try {
-      if (budget <= 0) return 0;
+      if (!budget || budget <= 0) return 0;
       return (actualCost / budget) * 100;
     } catch (error) {
-      console.error('투입률 계산 중 오류:', error);
       return 0;
     }
   }, []);
 
-  // 투입률 상태에 따른 색상 및 아이콘 (프로젝트 테이블과 동일 기준)
+  // 상태 색상 헬퍼
   const getCostRatioDisplay = useCallback((budget: number, actualCost: number) => {
     const ratio = calculateCostRatio(budget, actualCost);
-    
-    if (ratio > 100) {
-      return { color: 'text-red-600 font-semibold', bgColor: 'bg-red-50', icon: '🔴', status: '위험' };
-    } else if (ratio >= 80) {
-      return { color: 'text-red-600', bgColor: 'bg-red-50', icon: '🔴', status: '주의' };
-    } else if (ratio >= 70) {
-      return { color: 'text-amber-600', bgColor: 'bg-amber-50', icon: '🟡', status: '관리필요' };
-    } else if (ratio > 0) {
-      return { color: 'text-green-600', bgColor: 'bg-green-50', icon: '🟢', status: '정상' };
-    } else {
-      return { color: 'text-gray-600', bgColor: 'bg-gray-50', icon: '⚪', status: '계획' };
-    }
+    if (ratio > 100) return { color: 'text-rose-600', bgColor: 'bg-rose-50', icon: '🔴', status: '위험' };
+    if (ratio >= 80) return { color: 'text-orange-600', bgColor: 'bg-orange-50', icon: '🔴', status: '주의' };
+    if (ratio >= 70) return { color: 'text-amber-600', bgColor: 'bg-amber-50', icon: '🟡', status: '관리필요' };
+    if (ratio > 0) return { color: 'text-emerald-600', bgColor: 'bg-emerald-50', icon: '🟢', status: '정상' };
+    return { color: 'text-slate-600', bgColor: 'bg-slate-50', icon: '⚪', status: '계획' };
   }, [calculateCostRatio]);
-
-  // 차트 데이터 및 기준선 계산
-  const chartData = useMemo(() => {
-    if (history.length === 0) return [];
-    
-    const sortedHistory = [...history].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-    
-    // 데이터 내에서 년도가 여러 개인지 확인
-    const years = Array.from(new Set(sortedHistory.map(item => new Date(item.date).getFullYear())));
-    const hasMultipleYears = years.length > 1;
-    
-    return sortedHistory.map((item, index) => {
-      const isLatest = index === sortedHistory.length - 1;
-      const ratio = calculateCostRatio(item.budget, item.actualCost);
-      
-      // 최신 데이터의 색상은 프로젝트 상태에 따라 결정
-      let barColor = '#6b7280'; // 기본 회색 (과거 데이터)
-      if (isLatest) {
-        if (ratio > 100) {
-          barColor = '#dc2626'; // 빨간색 (위험)
-        } else if (ratio >= 80) {
-          barColor = '#ea580c'; // 주황색 (주의)
-        } else if (ratio >= 70) {
-          barColor = '#d97706'; // 노란색 (관리필요)
-        } else {
-          barColor = '#059669'; // 녹색 (정상)
-        }
-      }
-      
-      return {
-        date: item.date,
-        투입액: Number((item.actualCost / 100000000).toFixed(2)), // 억원 단위
-        투입률: Number(ratio.toFixed(1)), // %
-        예산: Number((item.budget / 100000000).toFixed(2)), // 예산 (억원 단위)
-        예산70: Number((item.budget * 0.7 / 100000000).toFixed(2)), // 예산의 70% (억원 단위)
-        hasMultipleYears, // X축 포맷팅을 위한 플래그
-        barColor, // 막대 색상
-        isLatest // 최신 여부
-      };
-    });
-  }, [history, calculateCostRatio]);
-
-  // 기준선 값 계산 (고정값)
-  const referenceLines = useMemo(() => {
-    if (chartData.length === 0) return { budget100: 0, budget70: 0 };
-    
-    // 최신 예산을 기준으로 고정 기준선 설정
-    const latestBudget = Math.max(...chartData.map(d => d.예산));
-    return {
-      budget100: latestBudget, // 100% 기준선
-      budget70: latestBudget * 0.7 // 70% 기준선
-    };
-  }, [chartData]);
 
   // 이력 추가
   const handleAdd = useCallback(() => {
     const newItem: CostHistory = {
       id: `history-${Date.now()}`,
-        date: new Date().toISOString().split('T')[0],
-      budget: currentBudget || 0,
-      actualCost: currentActualCost || 0,
+      date: new Date().toISOString().split('T')[0],
+      budget: projectBudget,
+      actualCost: 0,
       costRatio: 0,
+      manufacturingLaborBudget: mfgBudget,
+      manufacturingLaborCost: 0,
+      controlLaborBudget: ctrlBudget,
+      controlLaborCost: 0,
+      purchaseAmount: 0,
       note: '',
       manager: 'Admin'
     };
     
-    const updatedHistory = [newItem, ...history];
-    setHistory(updatedHistory);
+    setHistory([newItem, ...history]);
     setEditingItem({ ...newItem });
     setEditingId(newItem.id);
-    updateCurrentValues(updatedHistory);
-  }, [currentBudget, currentActualCost, history, updateCurrentValues]);
+  }, [projectBudget, mfgBudget, ctrlBudget, history]);
 
-  // 편집 시작
   const handleEditStart = useCallback((item: CostHistory) => {
     setEditingItem({ ...item });
-      setEditingId(item.id);
+    setEditingId(item.id);
   }, []);
 
-  // 편집 저장
   const handleEditSave = useCallback(() => {
-    try {
-      if (!editingItem.date || editingItem.budget === undefined || editingItem.actualCost === undefined) {
-        alert('날짜, 예산, 실제비용은 필수 항목입니다.');
-        return;
-      }
-
-      const budget = safeNumber(editingItem.budget, 0);
-      const actualCost = safeNumber(editingItem.actualCost, 0);
-      
-      if (budget < 0 || actualCost < 0) {
-        alert('예산과 실제비용은 0 이상이어야 합니다.');
-        return;
-      }
-
-      // 기존 항목 수정
-      const updatedHistory = history.map(item => 
-          item.id === editingId 
-          ? {
-              ...item,
-              date: editingItem.date!,
-              budget,
-              actualCost,
-              costRatio: calculateCostRatio(budget, actualCost),
-              note: editingItem.note || ''
-            }
-            : item
-      );
-
-      setHistory(updatedHistory);
-      setEditingId(null);
-      setEditingItem({});
-      updateCurrentValues(updatedHistory);
-      
-    } catch (error) {
-      console.error('편집 저장 중 오류:', error);
-      alert('저장 중 오류가 발생했습니다.');
+    if (!editingItem.date) {
+      alert('날짜는 필수 항목입니다.');
+      return;
     }
-  }, [editingItem, editingId, history, updateCurrentValues]);
 
-  // 삭제
+    const calculatedActualCost = safeNumber(editingItem.manufacturingLaborCost, 0) + 
+                                 safeNumber(editingItem.controlLaborCost, 0) + 
+                                 safeNumber(editingItem.purchaseAmount, 0);
+    
+    const updatedHistory = history.map(item => 
+      item.id === editingId 
+      ? {
+          ...item,
+          ...editingItem,
+          actualCost: calculatedActualCost,
+        } as CostHistory
+        : item
+    );
+
+    setHistory(updatedHistory);
+    setEditingId(null);
+    setEditingItem({});
+  }, [editingItem, editingId, history]);
+
   const handleDelete = useCallback((id: string) => {
     if (confirm('정말 삭제하시겠습니까?')) {
-      const updatedHistory = history.filter(item => item.id !== id);
-      setHistory(updatedHistory);
-      updateCurrentValues(updatedHistory);
+      setHistory(history.filter(item => item.id !== id));
     }
-  }, [history, updateCurrentValues]);
+  }, [history]);
 
-  // 저장 및 닫기
   const handleSaveAndClose = useCallback(() => {
-      onSave(history);
-      onClose();
-  }, [history, onSave, onClose]);
+    // 모든 히스토리 항목에 상단 예산 값을 강제 적용하여 저장
+    const finalHistory = history.map(item => ({
+      ...item,
+      budget: projectBudget,
+      manufacturingLaborBudget: mfgBudget,
+      controlLaborBudget: ctrlBudget,
+      costRatio: calculateCostRatio(projectBudget, item.actualCost)
+    }));
+    onSave(finalHistory);
+    onClose();
+  }, [history, projectBudget, mfgBudget, ctrlBudget, onSave, onClose, calculateCostRatio]);
 
-  // 최신 통계 계산
-  const stats = useMemo(() => {
-    if (history.length === 0) return null;
+  // 차트 데이터 (공통)
+  const chartData = useMemo(() => {
+    if (history.length === 0) return [];
+    const sorted = [...history].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    const hasMultipleYears = new Set(sorted.map(item => new Date(item.date).getFullYear())).size > 1;
     
-    // 날짜순으로 정렬하여 최신 이력 찾기
-    const sortedHistory = [...history].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    const latestHistory = sortedHistory[0];
-    
-    const latestRatio = calculateCostRatio(latestHistory.budget, latestHistory.actualCost);
-    
-    return {
-      latestDate: latestHistory.date,
-      latestBudget: latestHistory.budget,
-      latestActualCost: latestHistory.actualCost,
-      latestRatio,
-      historyCount: history.length
-    };
-  }, [history, calculateCostRatio]);
+    let cumulativeTotal = 0;
+    let cumulativeMfg = 0;
+    let cumulativeCtrl = 0;
+
+    return sorted.map((item, index) => {
+      cumulativeTotal += item.actualCost;
+      cumulativeMfg += (item.manufacturingLaborCost || 0);
+      cumulativeCtrl += (item.controlLaborCost || 0);
+
+      const isLatest = index === sorted.length - 1;
+      // 누적 투입액 기준으로 최신 비율 계산 (차트 마지막 봉 색상용)
+      const ratio = calculateCostRatio(projectBudget, cumulativeTotal);
+      
+      let barColor = '#94a3b8';
+      if (isLatest) {
+        if (ratio > 100) barColor = '#e11d48';
+        else if (ratio >= 80) barColor = '#ea580c';
+        else if (ratio >= 70) barColor = '#d97706';
+        else barColor = '#059669';
+      }
+
+      return {
+        date: item.date,
+        hasMultipleYears,
+        barColor,
+        // 차트에 렌더링될 실제 값 (억원 단위)
+        투입액: Number((item.actualCost / 100000000).toFixed(2)),
+        누적투입액: Number((cumulativeTotal / 100000000).toFixed(2)),
+        
+        제조투입: Number(((item.manufacturingLaborCost || 0) / 100000000).toFixed(2)),
+        누적제조: Number((cumulativeMfg / 100000000).toFixed(2)),
+        
+        제어투입: Number(((item.controlLaborCost || 0) / 100000000).toFixed(2)),
+        누적제어: Number((cumulativeCtrl / 100000000).toFixed(2)),
+      };
+    });
+  }, [history, projectBudget, calculateCostRatio]);
+
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const dateObj = new Date(label);
+      const formattedDate = dateObj.toLocaleDateString('ko-KR', { year: '2-digit', month: '2-digit', day: '2-digit' });
+      return (
+        <div className="bg-white/95 backdrop-blur-md p-3 rounded-xl shadow-xl border border-slate-100 text-sm">
+          <div className="font-bold text-slate-500 mb-2">📅 {formattedDate}</div>
+          {payload.map((p: any, i: number) => (
+            <div key={i} className="flex justify-between gap-4 py-1">
+              <span className="text-slate-600 font-medium">{p.name}</span>
+              <span className="font-bold" style={{ color: p.color }}>{p.value}억원</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    return null;
+  };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg max-w-6xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-6">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">투입률 이력 관리</h2>
-              <p className="text-gray-600">{projectName}</p>
+    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-md flex items-center justify-center z-50 p-4 sm:p-6 sm:py-8 animate-in fade-in duration-300">
+      <div className="bg-white/95 backdrop-blur-2xl rounded-[2rem] shadow-2xl border border-white max-w-[95vw] w-full max-h-[95vh] flex flex-col ring-1 ring-slate-900/5">
+        
+        {/* Header */}
+        <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-slate-100 px-8 py-6 rounded-t-[2rem] flex justify-between items-center">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center border border-blue-100/50 shadow-inner">
+              <Calendar className="h-6 w-6 text-blue-600" />
             </div>
-            <Button onClick={onClose} variant="ghost" size="sm">
-              <X className="h-5 w-5" />
-            </Button>
+            <div>
+              <h2 className="text-2xl font-bold bg-gradient-to-br from-slate-900 to-slate-700 bg-clip-text text-transparent tracking-tight">투입률 이력 관리 (상세)</h2>
+              <p className="text-sm font-medium text-slate-500 mt-0.5">{projectName}</p>
+            </div>
           </div>
+          <Button onClick={onClose} variant="ghost" size="icon" className="h-10 w-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors">
+            <X className="h-5 w-5" />
+          </Button>
+        </div>
 
-                     {/* 최신 현황 정보 */}
-           {stats && (
-             <Card className="mb-6 shadow-lg border-0 bg-gradient-to-r from-blue-50 to-purple-50">
-               <CardHeader className="pb-3">
-                 <CardTitle className="flex items-center gap-2 text-lg">
-                   <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg">
-                     <DollarSign className="h-5 w-5 text-white" />
-                </div>
-                   <div>
-                     <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent font-bold">
-                       최신 현황 ({stats.latestDate})
-                     </span>
-          </div>
-                </CardTitle>
-              </CardHeader>
-               <CardContent className="pt-2">
-                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                   <div className="bg-white p-4 rounded-xl shadow-md border border-blue-100">
-                     <div className="text-center">
-                       <div className="text-3xl font-bold text-blue-600 mb-1">
-                         {(stats.latestBudget / 100000000).toFixed(1)}억원
-                       </div>
-                       <div className="text-xs text-gray-500 mb-2">
-                         {stats.latestBudget.toLocaleString()}원
-                       </div>
-                       <div className="text-sm font-medium text-blue-700">💰 예산</div>
-                     </div>
-                   </div>
-                   <div className="bg-white p-4 rounded-xl shadow-md border border-orange-100">
-                     <div className="text-center">
-                       <div className="text-3xl font-bold text-orange-600 mb-1">
-                         {(stats.latestActualCost / 100000000).toFixed(1)}억원
-                       </div>
-                       <div className="text-xs text-gray-500 mb-2">
-                         {stats.latestActualCost.toLocaleString()}원
-                       </div>
-                       <div className="text-sm font-medium text-orange-700">💸 투입액</div>
-                     </div>
-                   </div>
-                   <div className="bg-white p-4 rounded-xl shadow-md border border-green-100">
-                     <div className="text-center">
-                       <div className={`text-3xl font-bold mb-1 ${
-                         stats.latestRatio > 100 ? 'text-red-600' :
-                         stats.latestRatio >= 80 ? 'text-orange-600' :
-                         stats.latestRatio >= 70 ? 'text-amber-600' : 'text-green-600'
-                       }`}>
-                         {stats.latestRatio.toFixed(1)}%
-                  </div>
-                       <div className="text-xs text-gray-500 mb-2">
-                         잔여: {((stats.latestBudget - stats.latestActualCost) / 100000000).toFixed(1)}억원
-                  </div>
-                       <div className="text-sm font-medium text-green-700">📊 투입률</div>
-                  </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* 투입액 추이 차트 */}
-          {chartData.length > 0 && (
-            <Card className="mb-6 shadow-lg border-0 bg-gradient-to-br from-slate-50 to-white">
-              <CardHeader className="pb-4">
-                <CardTitle className="flex items-center gap-3 text-xl font-bold">
-                  <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg">
-                    <BarChart3 className="h-6 w-6 text-white" />
-                  </div>
-                  <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                    투입액 추이 분석
-                  </span>
-                </CardTitle>
-                <p className="text-sm text-gray-500 mt-1 font-medium">
-                  시간별 투입액 규모와 예산 기준선을 비교 분석합니다
-                </p>
-              </CardHeader>
-              <CardContent className="pt-2">
-                <div className="h-96 bg-white rounded-xl p-4 shadow-inner">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart 
-                      data={chartData} 
-                      margin={{ top: 30, right: 30, left: 30, bottom: 80 }}
-                      barCategoryGap="25%"
-                    >
-                      <CartesianGrid 
-                        strokeDasharray="2 4" 
-                        stroke="#e5e7eb" 
-                        horizontal={true}
-                        vertical={false}
-                      />
-                      <XAxis 
-                        dataKey="date" 
-                        tick={{ 
-                          fontSize: 12, 
-                          fontWeight: 500,
-                          fill: '#1f2937',
-                          fontFamily: 'Inter, system-ui, sans-serif'
-                        }}
-                        angle={0}
-                        textAnchor="middle"
-                        height={50}
-                        axisLine={{ stroke: '#1f2937', strokeWidth: 2 }}
-                        tickLine={{ stroke: '#1f2937', strokeWidth: 1 }}
-                        interval="preserveStartEnd"
-                        tickFormatter={(value) => {
-                          const date = new Date(value);
-                          const hasMultipleYears = chartData.length > 0 && chartData[0].hasMultipleYears;
-                          
-                          if (hasMultipleYears) {
-                            return `${date.getFullYear().toString().slice(-2)}/${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getDate().toString().padStart(2, '0')}`;
-                          } else {
-                            return `${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getDate().toString().padStart(2, '0')}`;
-                          }
-                        }}
-                      />
-                      <YAxis 
-                        orientation="left"
-                        domain={[0, (dataMax) => {
-                          // 기준선과 데이터 최대값을 고려하여 Y축 범위 설정
-                          const maxValue = Math.max(dataMax, referenceLines.budget100);
-                          return Math.ceil(maxValue * 1.1 * 10) / 10;
-                        }]}
-                        tick={{ 
-                          fontSize: 12, 
-                          fontWeight: 500,
-                          fill: '#1f2937',
-                          fontFamily: 'Inter, system-ui, sans-serif'
-                        }}
-                        label={{
-                          value: '투입액 (억원)',
-                          angle: -90,
-                          position: 'insideLeft',
-                          style: {
-                            textAnchor: 'middle',
-                            fontSize: '14px',
-                            fontWeight: 600,
-                            fill: '#1f2937',
-                            fontFamily: 'Inter, system-ui, sans-serif'
-                          }
-                        }}
-                        axisLine={{ stroke: '#1f2937', strokeWidth: 2 }}
-                        tickLine={{ stroke: '#1f2937', strokeWidth: 1 }}
-                        tickFormatter={(value) => `${value}억`}
-                      />
-                      <Tooltip 
-                        formatter={(value: any, name: string) => {
-                          if (name === '투입액') {
-                            return [<span style={{ fontWeight: 700, fontSize: '14px', color: '#1f2937' }}>{value}억원</span>, '투입액'];
-                          } else if (name === '예산') {
-                            return [<span style={{ fontWeight: 700, fontSize: '14px', color: '#3b82f6' }}>{value}억원</span>, '예산 (100%)'];
-                          } else if (name === '예산70') {
-                            return [<span style={{ fontWeight: 700, fontSize: '14px', color: '#f59e0b' }}>{value}억원</span>, '예산 (70%)'];
-                          }
-                          return [value, name];
-                        }}
-                        labelFormatter={(date) => {
-                          const dateObj = new Date(date);
-                          const hasMultipleYears = chartData.length > 0 && chartData[0].hasMultipleYears;
-                          
-                          let formattedDate;
-                          if (hasMultipleYears) {
-                            formattedDate = dateObj.toLocaleDateString('ko-KR', {
-                              year: '2-digit',
-                              month: '2-digit',
-                              day: '2-digit'
-                            });
-                          } else {
-                            formattedDate = dateObj.toLocaleDateString('ko-KR', {
-                              month: '2-digit',
-                              day: '2-digit'
-                            });
-                          }
-                          
-                          return <span style={{ fontWeight: 600, fontSize: '13px' }}>📅 {formattedDate}</span>;
-                        }}
-                        contentStyle={{
-                          backgroundColor: 'rgba(255, 255, 255, 0.98)',
-                          border: 'none',
-                          borderRadius: '12px',
-                          boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
-                          padding: '12px 16px',
-                          fontFamily: 'Inter, system-ui, sans-serif',
-                          backdropFilter: 'blur(8px)'
-                        }}
-                        cursor={{ fill: 'rgba(99, 102, 241, 0.1)', radius: 8 }}
-                      />
-                      
-                      {/* 예산 기준선들 - 라벨 제거 */}
-                      <ReferenceLine
-                        y={referenceLines.budget100}
-                        stroke="#3b82f6"
-                        strokeDasharray="8 8"
-                        strokeWidth={3}
-                        opacity={0.8}
-                      />
-                      <ReferenceLine
-                        y={referenceLines.budget70}
-                        stroke="#f59e0b"
-                        strokeDasharray="6 6"
-                        strokeWidth={2}
-                        opacity={0.7}
-                      />
-                      
-                      <Legend 
-                        verticalAlign="bottom"
-                        height={60}
-                        iconType="line"
-                        wrapperStyle={{
-                          paddingTop: '20px',
-                          fontSize: '12px',
-                          fontFamily: 'Inter, system-ui, sans-serif'
-                        }}
-                        content={({ payload }) => (
-                          <div className="flex justify-center items-center gap-6 pt-4">
-                            <div className="flex items-center gap-2">
-                              <div className="w-4 h-0.5 bg-blue-500" style={{ borderTop: '2px dashed #3b82f6' }}></div>
-                              <span className="text-sm text-blue-600 font-medium">예산 100%</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <div className="w-4 h-0.5 bg-amber-500" style={{ borderTop: '2px dashed #f59e0b' }}></div>
-                              <span className="text-sm text-amber-600 font-medium">예산 70%</span>
-                            </div>
-                          </div>
-                        )}
-                      />
-                      
-                      <Bar 
-                        dataKey="투입액" 
-                        name="투입액"
-                        radius={[8, 8, 4, 4]}
-                        maxBarSize={60}
-                      >
-                        {chartData.map((entry, index) => (
-                          <Cell 
-                            key={`cell-${index}`} 
-                            fill={entry.barColor}
-                            style={{
-                              filter: `drop-shadow(0 4px 6px ${entry.barColor}40)`
-                            }}
-                          />
-                        ))}
-                      </Bar>
-
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* 이력 관리 - 모던 디자인 */}
-          <Card className="bg-gradient-to-br from-white to-gray-50 shadow-xl border-0">
-            <CardHeader className="bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-t-lg">
-              <div className="flex justify-between items-center">
-                <CardTitle className="flex items-center gap-3 text-xl">
-                  <div className="p-2 bg-white/20 rounded-lg">
-                    <Calendar className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <span className="font-bold">투입률 이력 관리</span>
-                    <div className="text-sm opacity-90 mt-1">
-                      프로젝트 예산 및 비용 추적
-                    </div>
-                  </div>
-                </CardTitle>
-                <Button 
-                  onClick={handleAdd} 
-                  className="bg-white text-blue-600 hover:bg-blue-50 shadow-lg"
-                  size="lg"
-                >
-                  <Plus className="h-5 w-5 mr-2" />
-                  새 이력 추가
-                </Button>
-              </div>
+        {/* Scrollable Body */}
+        <div className="overflow-y-auto p-8 scroll-smooth flex-1 space-y-8 custom-scrollbar">
+          
+          {/* 상부: 예산 설정 영역 */}
+          <Card className="shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 rounded-[2rem] bg-white">
+            <CardHeader className="pb-4 border-b border-slate-50 px-8 pt-6">
+              <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <DollarSign className="w-5 h-5 text-emerald-500" /> 프로젝트 예산 설정
+              </CardTitle>
             </CardHeader>
-            <CardContent className="p-6">
-                             {/* 빠른 통계 - 축소된 버전 */}
-               {stats && (
-                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-                   <div className="bg-gradient-to-r from-indigo-500 to-indigo-600 text-white p-3 rounded-lg shadow-md">
-                     <div className="text-xl font-bold">{stats.historyCount}</div>
-                     <div className="text-indigo-100 text-xs">총 이력</div>
-                   </div>
-                   <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-3 rounded-lg shadow-md">
-                     <div className="text-xl font-bold">{(stats.latestBudget / 100000000).toFixed(1)}억</div>
-                     <div className="text-blue-100 text-xs">현재 예산</div>
-                   </div>
-                   <div className="bg-gradient-to-r from-orange-500 to-orange-600 text-white p-3 rounded-lg shadow-md">
-                     <div className="text-xl font-bold">{(stats.latestActualCost / 100000000).toFixed(1)}억</div>
-                     <div className="text-orange-100 text-xs">현재 투입액</div>
-                   </div>
-                   <div className={`text-white p-3 rounded-lg shadow-md ${
-                     stats.latestRatio > 100 ? 'bg-gradient-to-r from-red-500 to-red-600' :
-                     stats.latestRatio >= 80 ? 'bg-gradient-to-r from-orange-500 to-orange-600' :
-                     stats.latestRatio >= 70 ? 'bg-gradient-to-r from-amber-500 to-amber-600' : 
-                     'bg-gradient-to-r from-green-500 to-green-600'
-                   }`}>
-                     <div className="text-xl font-bold">{stats.latestRatio.toFixed(1)}%</div>
-                     <div className="text-white/80 text-xs">현재 투입률</div>
-                   </div>
-                 </div>
-               )}
-
-                             {/* 테이블 - 동적 최적화 */}
-               <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-              <div className="overflow-x-auto">
-                                      <table className="w-full">
-                     <thead className="bg-gradient-to-r from-gray-50 to-gray-100">
-                       <tr>
-                         <th className="text-left px-2 py-2.5 font-semibold text-gray-700 border-b-2 border-gray-200 text-sm w-20">
-                           📅 날짜
-                         </th>
-                         <th className="text-right px-2 py-2.5 font-semibold text-gray-700 border-b-2 border-gray-200 text-sm w-24">
-                           💰 예산
-                         </th>
-                         <th className="text-right px-2 py-2.5 font-semibold text-gray-700 border-b-2 border-gray-200 text-sm w-24">
-                           💸 투입액
-                         </th>
-                         <th className="text-center px-2 py-2.5 font-semibold text-gray-700 border-b-2 border-gray-200 text-sm w-28">
-                           📊 투입률
-                         </th>
-                         <th className="text-center px-2 py-2.5 font-semibold text-gray-700 border-b-2 border-gray-200 text-sm w-20">
-                           🚦 상태
-                         </th>
-                         <th className="text-right px-2 py-2.5 font-semibold text-gray-700 border-b-2 border-gray-200 text-sm w-24">
-                           💵 잔여
-                         </th>
-                         <th className="text-left px-2 py-2.5 font-semibold text-gray-700 border-b-2 border-gray-200 text-sm w-28">
-                           📝 비고
-                         </th>
-                         <th className="text-center px-2 py-2.5 font-semibold text-gray-700 border-b-2 border-gray-200 text-sm w-16">
-                           ⚙️
-                         </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                      {[...history]
-                        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-                        .map((item, index) => {
-                          const isEditing = editingId === item.id;
-                      const ratioDisplay = getCostRatioDisplay(item.budget, item.actualCost);
-                          const ratio = calculateCostRatio(item.budget, item.actualCost);
-                          const remainingBudget = item.budget - item.actualCost;
-                          
-                      return (
-                                                         <tr 
-                               key={item.id} 
-                               className={`border-b hover:bg-blue-50/30 transition-all duration-200 text-sm ${
-                                 index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30'
-                               }`}
-                             >
-                               {isEditing ? (
-                                 <>
-                                                                      <td className="px-2 py-1.5">
-                                <Input
-                                  type="date"
-                                  value={editingItem.date || ''}
-                                  onChange={(e) => setEditingItem(prev => ({ ...prev, date: e.target.value }))}
-                                       className="border-2 border-blue-200 focus:border-blue-500 rounded-lg text-xs h-7 w-full"
-                                />
-                              </td>
-                                   <td className="px-2 py-1.5">
-                                <Input
-                                  type="number"
-                                  value={editingItem.budget || ''}
-                                  onChange={(e) => setEditingItem(prev => ({ ...prev, budget: Number(e.target.value) }))}
-                                       className="border-2 border-blue-200 focus:border-blue-500 rounded-lg text-right text-xs h-7 w-full"
-                                       placeholder="예산"
-                                />
-                              </td>
-                                   <td className="px-2 py-1.5">
-                                <Input
-                                  type="number"
-                                  value={editingItem.actualCost || ''}
-                                  onChange={(e) => setEditingItem(prev => ({ ...prev, actualCost: Number(e.target.value) }))}
-                                       className="border-2 border-blue-200 focus:border-blue-500 rounded-lg text-right text-xs h-7 w-full"
-                                       placeholder="투입액"
-                                />
-                              </td>
-                                   <td className="px-2 py-1.5 text-center">
-                                     {editingItem.budget && editingItem.actualCost ? (
-                                       <span className="font-bold text-sm">
-                                         {calculateCostRatio(editingItem.budget, editingItem.actualCost).toFixed(1)}%
-                                       </span>
-                                     ) : (
-                                       <span className="text-gray-400 text-xs">-</span>
-                                     )}
-                                   </td>
-                                   <td className="px-2 py-1.5 text-center">
-                                     {editingItem.budget && editingItem.actualCost ? (
-                                       <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-medium ${getCostRatioDisplay(editingItem.budget, editingItem.actualCost).bgColor}`}>
-                                         {getCostRatioDisplay(editingItem.budget, editingItem.actualCost).icon}
-                                       </span>
-                                     ) : (
-                                       <span className="text-gray-400">-</span>
-                                     )}
-                                   </td>
-                                   <td className="px-2 py-1.5 text-right">
-                                     <span className={`font-medium text-xs ${
-                                       editingItem.budget && editingItem.actualCost 
-                                         ? (editingItem.budget - editingItem.actualCost >= 0 ? 'text-green-600' : 'text-red-600')
-                                         : 'text-gray-400'
-                                     }`}>
-                                {editingItem.budget && editingItem.actualCost
-                                         ? `${((editingItem.budget - editingItem.actualCost) / 100000000).toFixed(1)}억`
-                                  : '-'
-                                }
-                                  </span>
-                              </td>
-                                   <td className="px-2 py-1.5">
-                                <Input
-                                       value={editingItem.note || ''}
-                                       onChange={(e) => setEditingItem(prev => ({ ...prev, note: e.target.value }))}
-                                       placeholder="비고..."
-                                       className="border-2 border-blue-200 focus:border-blue-500 rounded-lg text-xs h-7 w-full"
-                                />
-                              </td>
-                                   <td className="px-2 py-1.5">
-                                     <div className="flex gap-1 justify-center">
-                                       <Button 
-                                         onClick={handleEditSave} 
-                                         size="sm" 
-                                         className="bg-green-600 hover:bg-green-700 text-white shadow-sm h-6 w-6 p-0"
-                                       >
-                                    <Save className="h-3 w-3" />
-                                  </Button>
-                                  <Button 
-                                    onClick={() => {
-                                      setEditingId(null);
-                                      setEditingItem({});
-                                    }} 
-                                    size="sm" 
-                                    variant="outline"
-                                         className="hover:bg-red-50 hover:border-red-300 h-6 w-6 p-0"
-                                  >
-                                    <X className="h-3 w-3" />
-                                  </Button>
-                                </div>
-                              </td>
-                            </>
-                          ) : (
-                            <>
-                                                                      <td className="px-2 py-1.5">
-                                     <div className="font-medium text-gray-900 text-xs">{item.date.slice(5)}</div>
-                                   </td>
-                                   <td className="px-2 py-1.5 text-right">
-                                     <div className="font-bold text-blue-600 text-sm">
-                                       {(item.budget / 100000000).toFixed(1)}억
-                                     </div>
-                                     <div className="text-xs text-gray-500">
-                                       {(item.budget / 10000).toLocaleString()}만
-                                     </div>
-                                   </td>
-                                   <td className="px-2 py-1.5 text-right">
-                                     <div className="font-bold text-red-600 text-sm">
-                                       {(item.actualCost / 100000000).toFixed(1)}억
-                                     </div>
-                                     <div className="text-xs text-gray-500">
-                                       {(item.actualCost / 10000).toLocaleString()}만
-                                     </div>
-                                   </td>
-                                   <td className="px-2 py-1.5">
-                                     <div className="space-y-1">
-                                       <div className={`text-lg font-bold text-center ${ratioDisplay.color}`}>
-                                         {ratio.toFixed(1)}%
-                                       </div>
-                                       
-                                       {/* 투입률 시각적 막대 - 축소 */}
-                                       <div className="w-full bg-gray-200 rounded-full h-2 shadow-inner">
-                                         <div 
-                                           className={`h-2 rounded-full transition-all duration-500 shadow-sm ${
-                                             ratio > 100 ? 'bg-gradient-to-r from-red-500 to-red-600' :
-                                             ratio >= 80 ? 'bg-gradient-to-r from-red-400 to-red-500' :
-                                             ratio >= 70 ? 'bg-gradient-to-r from-amber-400 to-amber-500' : 
-                                             'bg-gradient-to-r from-green-400 to-green-500'
-                                           }`}
-                                           style={{ 
-                                             width: `${Math.min(100, ratio)}%` 
-                                           }}
-                                         ></div>
-                                       </div>
-                                       
-                                       <div className="text-center text-xs font-medium">
-                                         {ratio > 100 ? '⚠️ 초과' : 
-                                          ratio >= 80 ? '🔴 주의' :
-                                          ratio >= 70 ? '🟡 관리' : '✅ 정상'}
-                                       </div>
-                                     </div>
-                                   </td>
-                                   <td className="px-2 py-1.5 text-center">
-                                     <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-bold shadow-md ${ratioDisplay.bgColor} ${ratioDisplay.color}`}>
-                                       <span className="text-sm">{ratioDisplay.icon}</span>
-                                       <span className="hidden lg:inline text-xs">{ratioDisplay.status}</span>
-                                </span>
-                              </td>
-                                   <td className="px-2 py-1.5 text-right">
-                                     <div className={`font-bold text-sm ${remainingBudget >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                                       {(remainingBudget / 100000000).toFixed(1)}억
-                                     </div>
-                                     <div className="text-xs text-gray-500">
-                                       {(remainingBudget / 10000).toLocaleString()}만
-                                     </div>
-                                   </td>
-                                   <td className="px-2 py-1.5">
-                                     <div className="max-w-24">
-                                       {item.note ? (
-                                         <div className="bg-gray-100 p-1 rounded text-xs truncate" title={item.note}>
-                                           {item.note}
-                                         </div>
-                                       ) : (
-                                         <span className="text-gray-400 text-xs">-</span>
-                                       )}
-                                     </div>
-                              </td>
-                                   <td className="px-2 py-1.5">
-                                     <div className="flex gap-1 justify-center">
-                                  <Button 
-                                    onClick={() => handleEditStart(item)} 
-                                    size="sm" 
-                                    variant="outline"
-                                         className="hover:bg-blue-50 hover:border-blue-300 shadow-sm h-6 w-6 p-0"
-                                  >
-                                    <Edit className="h-3 w-3" />
-                                  </Button>
-                                  <Button 
-                                    onClick={() => handleDelete(item.id)} 
-                                    size="sm" 
-                                    variant="outline"
-                                         className="text-red-600 hover:bg-red-50 hover:border-red-300 shadow-sm h-6 w-6 p-0"
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </Button>
-                                </div>
-                              </td>
-                            </>
-                          )}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                
-                {history.length === 0 && (
-                    <div className="text-center py-16 bg-gradient-to-br from-gray-50 to-blue-50">
-                      <div className="max-w-md mx-auto">
-                        <div className="bg-blue-100 p-6 rounded-full w-24 h-24 mx-auto mb-6 flex items-center justify-center">
-                          <Calendar className="h-12 w-12 text-blue-600" />
-                        </div>
-                        <h3 className="text-xl font-bold text-gray-900 mb-2">
-                          아직 투입률 이력이 없습니다
-                        </h3>
-                        <p className="text-gray-600 mb-6">
-                          "새 이력 추가" 버튼을 클릭하여 첫 번째 이력을 추가해보세요.
-                        </p>
-                        <Button 
-                          onClick={handleAdd}
-                          className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg"
-                        >
-                          <Plus className="h-5 w-5 mr-2" />
-                          첫 번째 이력 추가하기
-                        </Button>
-                      </div>
-                  </div>
-                )}
+            <CardContent className="pt-6 px-8 pb-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-slate-600 font-bold">총 프로젝트 예산 (원)</Label>
+                  <Input 
+                    type="number" 
+                    value={projectBudget || ''} 
+                    onChange={(e) => setProjectBudget(Number(e.target.value))} 
+                    className="h-12 text-lg font-bold bg-slate-50 border-slate-200"
+                  />
+                  <div className="text-xs text-slate-400 text-right font-medium">{(projectBudget / 100000000).toFixed(2)} 억원</div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-indigo-600 font-bold">제조 인건비 예산 (원)</Label>
+                  <Input 
+                    type="number" 
+                    value={mfgBudget || ''} 
+                    onChange={(e) => setMfgBudget(Number(e.target.value))} 
+                    className="h-12 text-lg font-bold bg-indigo-50/30 border-indigo-100 text-indigo-900"
+                  />
+                  <div className="text-xs text-indigo-400/80 text-right font-medium">{(mfgBudget / 100000000).toFixed(2)} 억원</div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-violet-600 font-bold">제어 인건비 예산 (원)</Label>
+                  <Input 
+                    type="number" 
+                    value={ctrlBudget || ''} 
+                    onChange={(e) => setCtrlBudget(Number(e.target.value))} 
+                    className="h-12 text-lg font-bold bg-violet-50/30 border-violet-100 text-violet-900"
+                  />
+                  <div className="text-xs text-violet-400/80 text-right font-medium">{(ctrlBudget / 100000000).toFixed(2)} 억원</div>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* 액션 버튼 */}
-          <div className="flex justify-end gap-2 mt-6">
-            <Button onClick={onClose} variant="outline">
-              취소
-            </Button>
-            <Button onClick={handleSaveAndClose} className="bg-blue-600 hover:bg-blue-700">
-              저장 및 닫기
-            </Button>
+          {/* 차트 영역: 3개로 분리 (총 투입액, 제조인건비, 제어인건비) */}
+          {chartData.length > 0 && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* 1. 총 투입액 추이 */}
+              <Card className="shadow-sm border border-slate-100 rounded-[1.5rem] bg-white">
+                <CardHeader className="pb-2 border-b border-slate-50 px-6 pt-6">
+                  <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4 text-blue-500" /> 총 투입액 추이
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-6 px-4 pb-4 h-[250px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <XAxis dataKey="date" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: '#64748b' }} tickFormatter={(val) => val.slice(5)} />
+                      <YAxis domain={[0, (dataMax: number) => Math.ceil(Math.max(dataMax, projectBudget / 100000000) * 1.1)]} fontSize={10} tickLine={false} axisLine={false} tick={{ fill: '#64748b' }} tickFormatter={(val) => `${val}억`} />
+                      <Tooltip content={<CustomTooltip />} />
+                      <ReferenceLine y={projectBudget / 100000000} stroke="#3b82f6" strokeDasharray="4 4" strokeWidth={1.5} opacity={0.6} />
+                      <ReferenceLine y={(projectBudget * 0.7) / 100000000} stroke="#f59e0b" strokeDasharray="3 3" strokeWidth={1} opacity={0.5} />
+                      <Bar dataKey="투입액" radius={[4, 4, 0, 0]} maxBarSize={32}>
+                        {chartData.map((entry, index) => <Cell key={index} fill={entry.barColor} />)}
+                      </Bar>
+                      <Line type="monotone" dataKey="누적투입액" stroke="#0ea5e9" strokeWidth={2.5} dot={{ r: 3, strokeWidth: 2 }} activeDot={{ r: 5 }} />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              {/* 2. 제조인건비 추이 */}
+              <Card className="shadow-sm border border-slate-100 rounded-[1.5rem] bg-white">
+                <CardHeader className="pb-2 border-b border-slate-50 px-6 pt-6">
+                  <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <Users className="w-4 h-4 text-indigo-500" /> 제조 인건비 추이
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-6 px-4 pb-4 h-[250px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <XAxis dataKey="date" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: '#64748b' }} tickFormatter={(val) => val.slice(5)} />
+                      <YAxis domain={[0, (dataMax: number) => Math.ceil(Math.max(dataMax, mfgBudget / 100000000) * 1.1)]} fontSize={10} tickLine={false} axisLine={false} tick={{ fill: '#64748b' }} tickFormatter={(val) => `${val}억`} />
+                      <Tooltip content={<CustomTooltip />} />
+                      <ReferenceLine y={mfgBudget / 100000000} stroke="#6366f1" strokeDasharray="4 4" strokeWidth={1.5} opacity={0.6} />
+                      <Bar dataKey="제조투입" fill="#818cf8" radius={[4, 4, 0, 0]} maxBarSize={32} />
+                      <Line type="monotone" dataKey="누적제조" stroke="#4f46e5" strokeWidth={2.5} dot={{ r: 3, strokeWidth: 2 }} activeDot={{ r: 5 }} />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              {/* 3. 제어인건비 추이 */}
+              <Card className="shadow-sm border border-slate-100 rounded-[1.5rem] bg-white">
+                <CardHeader className="pb-2 border-b border-slate-50 px-6 pt-6">
+                  <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <Settings className="w-4 h-4 text-violet-500" /> 제어 인건비 추이
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-6 px-4 pb-4 h-[250px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <XAxis dataKey="date" fontSize={10} tickLine={false} axisLine={false} tick={{ fill: '#64748b' }} tickFormatter={(val) => val.slice(5)} />
+                      <YAxis domain={[0, (dataMax: number) => Math.ceil(Math.max(dataMax, ctrlBudget / 100000000) * 1.1)]} fontSize={10} tickLine={false} axisLine={false} tick={{ fill: '#64748b' }} tickFormatter={(val) => `${val}억`} />
+                      <Tooltip content={<CustomTooltip />} />
+                      <ReferenceLine y={ctrlBudget / 100000000} stroke="#8b5cf6" strokeDasharray="4 4" strokeWidth={1.5} opacity={0.6} />
+                      <Bar dataKey="제어투입" fill="#a78bfa" radius={[4, 4, 0, 0]} maxBarSize={32} />
+                      <Line type="monotone" dataKey="누적제어" stroke="#7c3aed" strokeWidth={2.5} dot={{ r: 3, strokeWidth: 2 }} activeDot={{ r: 5 }} />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* 하부: 일자별 투입액 (예산 제외) */}
+          <Card className="shadow-sm border border-slate-100 rounded-[2rem] overflow-hidden bg-white flex flex-col">
+            <CardHeader className="bg-white border-b border-slate-100 px-8 py-5">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                  <Calendar className="h-5 w-5 text-slate-500" /> 일자별 투입 금액 기록
+                </CardTitle>
+                <Button onClick={handleAdd} className="bg-slate-900 text-white hover:bg-slate-800 shadow-md rounded-xl h-10 px-5 transition-all">
+                  <Plus className="h-4 w-4 mr-2" /> 새 이력 추가
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0 overflow-hidden">
+              <div className="overflow-x-auto custom-scrollbar">
+                <table className="w-full min-w-[1000px] border-collapse text-sm">
+                  <thead className="bg-slate-50 text-slate-500 text-[11px] uppercase font-bold text-center border-b border-slate-100">
+                    <tr>
+                      <th className="px-4 py-3 w-[120px] border-r border-slate-100">날짜</th>
+                      <th className="px-4 py-3 border-r border-slate-100 bg-slate-100/50">총 투입액 (원)</th>
+                      <th className="px-4 py-3 border-r border-slate-100 bg-indigo-50/50 text-indigo-700">제조 투입액 (원)</th>
+                      <th className="px-4 py-3 border-r border-slate-100 bg-violet-50/50 text-violet-700">제어 투입액 (원)</th>
+                      <th className="px-4 py-3 border-r border-slate-100 bg-emerald-50/50 text-emerald-700">매입 금액 (원)</th>
+                      <th className="px-4 py-3 w-24 border-r border-slate-100">총 투입률</th>
+                      <th className="px-4 py-3 w-40 border-r border-slate-100">비고</th>
+                      <th className="px-4 py-3 w-20">관리</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 bg-white">
+                    {history.length === 0 ? (
+                      <tr><td colSpan={8} className="text-center py-16 text-slate-500">이력이 없습니다.</td></tr>
+                    ) : (
+                      [...history].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((item) => {
+                        const isEditing = editingId === item.id;
+                        const ratio = calculateCostRatio(projectBudget, item.actualCost);
+                        
+                        return (
+                          <tr key={item.id} className={`group hover:bg-slate-50/50 transition-colors ${isEditing ? 'bg-slate-50' : ''}`}>
+                            {isEditing ? (
+                              <>
+                                <td className="px-4 py-3 border-r border-slate-50">
+                                  <Input type="date" value={editingItem.date || ''} onChange={(e) => setEditingItem({ ...editingItem, date: e.target.value })} className="h-9 text-xs bg-white" />
+                                </td>
+                                <td className="px-4 py-3 border-r border-slate-50 bg-slate-50/30 align-middle">
+                                  <div className="h-9 flex items-center justify-end px-3 text-xs font-bold text-slate-800 bg-slate-100/80 rounded-md border border-slate-200">
+                                    {(safeNumber(editingItem.manufacturingLaborCost, 0) + safeNumber(editingItem.controlLaborCost, 0) + safeNumber(editingItem.purchaseAmount, 0)).toLocaleString()}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 border-r border-slate-50 bg-indigo-50/20">
+                                  <Input type="number" value={editingItem.manufacturingLaborCost || ''} onChange={(e) => setEditingItem({ ...editingItem, manufacturingLaborCost: Number(e.target.value) })} className="h-9 text-xs text-right border-indigo-200 focus-visible:ring-indigo-500 bg-white font-semibold text-indigo-700" placeholder="제조 투입액" />
+                                </td>
+                                <td className="px-4 py-3 border-r border-slate-50 bg-violet-50/20">
+                                  <Input type="number" value={editingItem.controlLaborCost || ''} onChange={(e) => setEditingItem({ ...editingItem, controlLaborCost: Number(e.target.value) })} className="h-9 text-xs text-right border-violet-200 focus-visible:ring-violet-500 bg-white font-semibold text-violet-700" placeholder="제어 투입액" />
+                                </td>
+                                <td className="px-4 py-3 border-r border-slate-50 bg-emerald-50/10">
+                                  <Input type="number" value={editingItem.purchaseAmount || ''} onChange={(e) => setEditingItem({ ...editingItem, purchaseAmount: Number(e.target.value) })} className="h-9 text-xs text-right border-emerald-200 focus-visible:ring-emerald-500 bg-white font-semibold text-emerald-700" placeholder="매입 금액" />
+                                </td>
+                                <td className="px-4 py-3 text-center align-middle border-r border-slate-50">
+                                  <span className="font-bold text-slate-700">{calculateCostRatio(projectBudget, safeNumber(editingItem.manufacturingLaborCost, 0) + safeNumber(editingItem.controlLaborCost, 0) + safeNumber(editingItem.purchaseAmount, 0)).toFixed(1)}%</span>
+                                </td>
+                                <td className="px-4 py-3 border-r border-slate-50">
+                                  <Input value={editingItem.note || ''} onChange={(e) => setEditingItem({ ...editingItem, note: e.target.value })} placeholder="비고..." className="h-9 text-xs bg-white" />
+                                </td>
+                                <td className="px-4 py-3 text-center align-middle">
+                                  <div className="flex flex-col gap-1.5">
+                                    <Button onClick={handleEditSave} size="sm" className="h-8 text-xs bg-slate-900 text-white">저장</Button>
+                                    <Button onClick={() => { setEditingId(null); setEditingItem({}); }} size="sm" variant="outline" className="h-8 text-xs">취소</Button>
+                                  </div>
+                                </td>
+                              </>
+                            ) : (
+                              <>
+                                <td className="px-4 py-4 font-bold text-slate-700 border-r border-slate-50 text-center">{item.date}</td>
+                                <td className="px-4 py-4 text-right border-r border-slate-50 bg-slate-50/30">
+                                  <div className="font-bold text-slate-800 text-sm">{(item.actualCost / 100000000).toFixed(1)}억</div>
+                                  <div className="font-medium text-[11px] text-slate-400 mt-0.5">{item.actualCost.toLocaleString()}원</div>
+                                </td>
+                                <td className="px-4 py-4 text-right border-r border-slate-50 bg-indigo-50/10">
+                                  <div className="font-bold text-indigo-700 text-sm">{((item.manufacturingLaborCost || 0) / 100000000).toFixed(1)}억</div>
+                                  <div className="font-medium text-[11px] text-indigo-400 mt-0.5">{(item.manufacturingLaborCost || 0).toLocaleString()}원</div>
+                                </td>
+                                <td className="px-4 py-4 text-right border-r border-slate-50 bg-violet-50/10">
+                                  <div className="font-bold text-violet-700 text-sm">{((item.controlLaborCost || 0) / 100000000).toFixed(1)}억</div>
+                                  <div className="font-medium text-[11px] text-violet-400 mt-0.5">{(item.controlLaborCost || 0).toLocaleString()}원</div>
+                                </td>
+                                <td className="px-4 py-4 text-right border-r border-slate-50 bg-emerald-50/10">
+                                  <div className="font-bold text-emerald-700 text-sm">{((item.purchaseAmount || 0) / 100000000).toFixed(1)}억</div>
+                                  <div className="font-medium text-[11px] text-emerald-500 mt-0.5">{(item.purchaseAmount || 0).toLocaleString()}원</div>
+                                </td>
+                                <td className="px-4 py-4 text-center border-r border-slate-50">
+                                  <span className={`inline-flex px-2 py-1 rounded-lg text-xs font-bold ${getCostRatioDisplay(projectBudget, item.actualCost).bgColor} ${getCostRatioDisplay(projectBudget, item.actualCost).color.split(' ')[0]}`}>
+                                    {ratio.toFixed(1)}%
+                                  </span>
+                                </td>
+                                <td className="px-4 py-4 text-xs text-slate-600 border-r border-slate-50">{item.note || '-'}</td>
+                                <td className="px-4 py-4 text-center">
+                                  <div className="flex gap-1.5 justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Button onClick={() => handleEditStart(item)} size="icon" variant="ghost" className="h-8 w-8 text-slate-500 hover:text-blue-600 hover:bg-blue-50"><Edit className="h-4 w-4" /></Button>
+                                    <Button onClick={() => handleDelete(item.id)} size="icon" variant="ghost" className="h-8 w-8 text-rose-500 hover:text-rose-700 hover:bg-rose-50"><Trash2 className="h-4 w-4" /></Button>
+                                  </div>
+                                </td>
+                              </>
+                            )}
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex justify-end gap-3 pt-4">
+            <Button onClick={onClose} variant="outline" size="lg" className="rounded-xl px-6">취소</Button>
+            <Button onClick={handleSaveAndClose} size="lg" className="rounded-xl px-8 bg-slate-900 text-white hover:bg-slate-800 shadow-xl">저장 및 닫기</Button>
           </div>
+          <div className="h-4"></div>
         </div>
       </div>
     </div>

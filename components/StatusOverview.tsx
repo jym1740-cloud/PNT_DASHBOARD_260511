@@ -40,9 +40,9 @@ function StatusBadge({ status }: { status: string }) {
         return "bg-zinc-100 text-zinc-700";
     }
   };
-  
+
   const cls = getStatusColor(status);
-  
+
   if (status.includes('(관리필요)')) {
     const [line1, line2] = status.split('(');
     return (
@@ -54,38 +54,53 @@ function StatusBadge({ status }: { status: string }) {
       </Badge>
     );
   }
-  
+
   return <Badge className={`rounded-full px-3 py-1 text-xs ${cls}`}>{status}</Badge>;
 }
 
 export default function StatusOverview({ projects }: StatusOverviewProps) {
   return (
-    <Card className="shadow-sm">
-      <CardContent className="p-0">
-        <div className="p-3 border-b flex items-center gap-2">
-          <Filter className="h-4 w-4 text-green-600" />
-          <h2 className="font-semibold text-base">상태별 현황</h2>
-          <Badge variant="outline" className="ml-auto text-xs">
-            {projects.length}개 총 프로젝트
-          </Badge>
-        </div>
-        <div className="p-3">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-            {STATUS_CONFIG.map(({ key, color, bgColor }) => {
-              const count = projects.filter((p) => p.status === key).length;
-              return (
-                <div key={key} className="text-center p-3 rounded-lg hover:bg-gray-50 transition-colors">
-                  <div className="mb-2">
-                    <StatusBadge status={key} />
-                  </div>
-                  <div className="text-2xl font-bold text-gray-900">{count}개</div>
-                </div>
-              );
-            })}
+    <div className="glassmorphism rounded-xl overflow-hidden mb-6 transition-all duration-300 hover:shadow-lg">
+      <div className="p-4 border-b border-gray-200/50 flex items-center justify-between bg-white/30 backdrop-blur-sm">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 rounded-lg bg-green-100/80 text-green-700 shadow-sm">
+            <Filter className="h-4 w-4" />
           </div>
+          <h2 className="font-semibold text-gray-800 tracking-tight">Status Overview</h2>
         </div>
-      </CardContent>
-    </Card>
+        <div className="text-xs font-medium text-gray-500 bg-white/50 px-3 py-1.5 rounded-full border border-white/60 shadow-sm">
+          Total Projects: <span className="text-gray-900 font-bold ml-1">{projects.length}</span>
+        </div>
+      </div>
+
+      <div className="p-4">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          {STATUS_CONFIG.map(({ key, color, bgColor }) => {
+            const count = projects.filter((p) => p.status === key).length;
+            // Extract just the background color logic for the card hover effect
+            const bgClass = bgColor.replace('bg-', '');
+
+            return (
+              <div
+                key={key}
+                className="group relative flex flex-col items-center justify-center p-4 rounded-xl bg-white/40 border border-white/50 hover:bg-white/60 transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-md cursor-pointer"
+              >
+                <div className="mb-3 transform group-hover:scale-105 transition-transform">
+                  <StatusBadge status={key} />
+                </div>
+                <div className="text-3xl font-extrabold text-gray-800 tracking-tight">
+                  {count}
+                  <span className="text-sm font-medium text-gray-500 ml-1">건</span>
+                </div>
+
+                {/* Decorative background element */}
+                <div className={`absolute inset-0 opacity-0 group-hover:opacity-10 rounded-xl transition-opacity bg-gradient-to-br from-${bgClass}-200 to-${bgClass}-100 pointer-events-none`} />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }
 

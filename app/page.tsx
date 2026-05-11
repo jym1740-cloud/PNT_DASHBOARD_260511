@@ -45,7 +45,7 @@ import CostHistoryManager from "@/components/CostHistoryManager";
 import { parseNumberFromString, syncProjectWithCostHistory, determineProjectStatus, calculateCostRatio, getLatestCostHistory } from "@/lib/utils";
 
 // WorldMap을 동적 import로 변경 (SSR 비활성화)
-const WorldMap = dynamic(() => import("@/components/WorldMap"), { 
+const WorldMap = dynamic(() => import("@/components/WorldMap"), {
   ssr: false,
   loading: () => (
     <div className="w-full h-96 bg-gray-100 rounded-lg flex items-center justify-center">
@@ -74,7 +74,7 @@ export default function CompanyOpsDashboard() {
       status: 'completed'
     },
     {
-      id: 'eq2', 
+      id: 'eq2',
       date: '2024-03-14',
       part: '제어',
       content: '온도 센서 오류로 인한 자동 제어 불가',
@@ -87,7 +87,7 @@ export default function CompanyOpsDashboard() {
   const [equipmentFormOpen, setEquipmentFormOpen] = useState(false);
   const [editingEquipment, setEditingEquipment] = useState<any | null>(null);
   const [isQuickAdd, setIsQuickAdd] = useState(false);
-  
+
   // 모바일 UX 상태
   const [activeTab, setActiveTab] = useState('overview');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -95,18 +95,18 @@ export default function CompanyOpsDashboard() {
   const [smartSearchOpen, setSmartSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
-  
+
   // 스마트 액션 바 모달 상태들
   const [overviewModalOpen, setOverviewModalOpen] = useState(false);
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [personnelModalOpen, setPersonnelModalOpen] = useState(false);
   const [urgentModalOpen, setUrgentModalOpen] = useState(false);
-  
+
   // 프로젝트 편집을 위한 상태
   const [selected, setSelected] = useState<any | null>(null);
   const [open, setOpen] = useState(false);
   const [quickEditOpen, setQuickEditOpen] = useState(false);
-  
+
   // 모바일 섹션 접기/펼치기 상태
   const [expandedSections, setExpandedSections] = useState({
     basic: true,      // 기본 정보는 항상 열림
@@ -115,10 +115,10 @@ export default function CompanyOpsDashboard() {
     location: false,  // 위치 정보는 접힘
     cost: false       // 비용 정보는 접힘
   });
-  
+
   // 영업 담당자 입력을 위한 별도 상태
   const [salesManagersInput, setSalesManagersInput] = useState("");
-  
+
   // 일정 관리를 위한 상태
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [selectedSchedule, setSelectedSchedule] = useState<any | null>(null);
@@ -137,15 +137,15 @@ export default function CompanyOpsDashboard() {
   useEffect(() => {
     setMounted(true);
     setLastUpdateTime(new Date());
-    
+
     // 모바일 감지
     const checkIsMobile = () => {
       setIsMobile(window.innerWidth < 768);
     };
-    
+
     checkIsMobile();
     window.addEventListener('resize', checkIsMobile);
-    
+
     return () => window.removeEventListener('resize', checkIsMobile);
   }, []);
 
@@ -180,7 +180,7 @@ export default function CompanyOpsDashboard() {
 
   // 빠른 편집 저장 핸들러
   function onQuickSave(updatedProject: any) {
-    setProjects(prev => 
+    setProjects(prev =>
       prev.map(p => p.id === updatedProject.id ? updatedProject : p)
     );
     setQuickEditOpen(false);
@@ -231,13 +231,13 @@ export default function CompanyOpsDashboard() {
 
   // 알림 핸들러들
   const handleMarkAsRead = (id: string) => {
-    setNotifications(prev => 
+    setNotifications(prev =>
       prev.map(n => n.id === id ? { ...n, isRead: true } : n)
     );
   };
 
   const handleMarkAllAsRead = () => {
-    setNotifications(prev => 
+    setNotifications(prev =>
       prev.map(n => ({ ...n, isRead: true }))
     );
   };
@@ -249,7 +249,7 @@ export default function CompanyOpsDashboard() {
   const handleNotificationAction = (notification: any) => {
     // 알림 클릭 시 관련 페이지로 이동
     handleMarkAsRead(notification.id);
-    
+
     if (notification.category === 'budget' && notification.relatedId) {
       const project = projects.find(p => p.id === notification.relatedId);
       if (project) {
@@ -261,7 +261,7 @@ export default function CompanyOpsDashboard() {
         onSchedule(project);
       }
     }
-    
+
     setNotificationOpen(false);
   };
 
@@ -305,7 +305,7 @@ export default function CompanyOpsDashboard() {
   function onSaveEquipment(equipment: any) {
     if (editingEquipment) {
       // 수정
-      setEquipmentHistory(prev => 
+      setEquipmentHistory(prev =>
         prev.map(item => item.id === equipment.id ? equipment : item)
       );
     } else {
@@ -384,15 +384,15 @@ export default function CompanyOpsDashboard() {
   // 프로젝트 저장 핸들러
   function onSave() {
     let updatedProject = { ...selected, equipmentHistory };
-    
+
     const isNewProject = !projects.some(p => p.id === selected.id);
-    
+
     if (isNewProject) {
       setProjects(prev => [updatedProject, ...prev]);
     } else {
       setProjects(prev => prev.map(p => p.id === selected.id ? updatedProject : p));
     }
-    
+
     setOpen(false);
     setSelected(null);
     setEquipmentHistory([]);
@@ -403,7 +403,7 @@ export default function CompanyOpsDashboard() {
   function saveSchedule() {
     if (selectedSchedule) {
       const updatedProject = { ...selectedSchedule, scheduleItems, people };
-      setProjects((prev) => 
+      setProjects((prev) =>
         prev.map((p) => (p.id === selectedSchedule.id ? updatedProject : p))
       );
       setScheduleOpen(false);
@@ -426,8 +426,8 @@ export default function CompanyOpsDashboard() {
 
   // 일정 항목 업데이트
   function updateScheduleItem(id: string, field: string, value: any) {
-    setScheduleItems(prev => 
-      prev.map(item => 
+    setScheduleItems(prev =>
+      prev.map(item =>
         item.id === id ? { ...item, [field]: value } : item
       )
     );
@@ -454,8 +454,8 @@ export default function CompanyOpsDashboard() {
 
   // 인원 업데이트
   function updatePerson(index: number, field: string, value: string) {
-    setPeople(prev => 
-      prev.map((person, i) => 
+    setPeople(prev =>
+      prev.map((person, i) =>
         i === index ? { ...person, [field]: value } : person
       )
     );
@@ -487,7 +487,7 @@ export default function CompanyOpsDashboard() {
 
   // 필터링된 프로젝트
   const filteredProjects = useMemo(() => filterProjects(projects, query, statusFilter), [projects, query, statusFilter]);
-  
+
   // 통계 데이터
   const statsData = useMemo(() => calculateStats(projects), [projects]);
 
@@ -515,13 +515,13 @@ export default function CompanyOpsDashboard() {
           activePersonnel={Math.floor(Math.random() * 15) + 8}
         />
       ) : (
-        <DashboardHeader 
+        <DashboardHeader
           query={query}
           onQueryChange={setQuery}
           statusFilter={statusFilter}
           onStatusFilterChange={setStatusFilter}
           onCreate={onCreate}
-          onHelpOpen={() => {}}
+          onHelpOpen={() => { }}
           lastUpdateTime={lastUpdateTime}
           onManualUpdate={updateLastUpdateTime}
         />
@@ -530,7 +530,7 @@ export default function CompanyOpsDashboard() {
       {/* 메인 콘텐츠 */}
       <main className="max-w-7xl mx-auto p-4 space-y-6">
         {/* 월드맵 - 모바일에서는 축소 */}
-        {!isMobile && <WorldMap projects={filteredProjects} />}
+        {!isMobile && <WorldMap projects={filteredProjects} onProjectSelect={onEdit} />}
 
         {/* 상태별 현황 */}
         {isMobile ? (
@@ -539,7 +539,7 @@ export default function CompanyOpsDashboard() {
             <MobileLocationSummary projects={projects} />
           </div>
         ) : (
-        <StatusOverview projects={projects} />
+          <StatusOverview projects={projects} />
         )}
 
         {/* 프로젝트 리스트 */}
@@ -568,7 +568,7 @@ export default function CompanyOpsDashboard() {
                 )}
               </div>
             )}
-            
+
             {/* 프로젝트 카드들 */}
             {filteredProjects.length > 0 ? (
               filteredProjects.map((project) => (
@@ -593,8 +593,8 @@ export default function CompanyOpsDashboard() {
                   <Search className="h-12 w-12 mx-auto mb-4" />
                 </div>
                 <p className="text-gray-500">검색 결과가 없습니다</p>
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={() => {
                     setQuery('');
                     setStatusFilter(undefined);
@@ -608,26 +608,26 @@ export default function CompanyOpsDashboard() {
           </div>
         ) : (
           // 데스크톱 테이블 뷰
-        <Card className="shadow-sm">
-          <CardContent className="p-0">
-            <ProjectTable
-              projects={filteredProjects}
-              onEdit={onEdit}
-              onSchedule={onSchedule}
-              onEquipmentHistory={onEquipmentHistory}
-              onCostHistory={onCostHistory}
-              onDelete={onDelete}
-            />
-          </CardContent>
-        </Card>
+          <Card className="shadow-sm">
+            <CardContent className="p-0">
+              <ProjectTable
+                projects={filteredProjects}
+                onEdit={onEdit}
+                onSchedule={onSchedule}
+                onEquipmentHistory={onEquipmentHistory}
+                onCostHistory={onCostHistory}
+                onDelete={onDelete}
+              />
+            </CardContent>
+          </Card>
         )}
       </main>
 
       {/* Floating Action Buttons */}
       <FloatingActions
         onCreate={onCreate}
-        onOverview={() => {}}
-        onProjects={() => {}}
+        onOverview={() => { }}
+        onProjects={() => { }}
       />
 
       {/* Editor Dialog */}
@@ -637,149 +637,149 @@ export default function CompanyOpsDashboard() {
             <MobileDialogHeader>
               <MobileDialogTitle>{selected?.pjtNo ? "프로젝트 수정" : "신규 프로젝트"}</MobileDialogTitle>
             </MobileDialogHeader>
-          <div className="space-y-6 pr-2 pb-4">
-            {/* 기본 정보 섹션 */}
-            <div className="space-y-4">
-              <div className="text-sm font-medium text-zinc-700 flex items-center gap-2">
-                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                기본 정보
+            <div className="space-y-6 pr-2 pb-4">
+              {/* 기본 정보 섹션 */}
+              <div className="space-y-4">
+                <div className="text-sm font-medium text-zinc-700 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                  기본 정보
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <Label>PJT NO</Label>
+                    <Input value={selected?.pjtNo ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, pjtNo: e.target.value }))} placeholder="예: PJT-25001" />
+                  </div>
+                  <div>
+                    <Label>프로젝트명</Label>
+                    <Input value={selected?.name ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, name: e.target.value }))} placeholder="예: Dryer Retrofit" />
+                  </div>
+                  <div>
+                    <Label>상태</Label>
+                    <Select value={selected?.status ?? "계획"} onValueChange={(v) => setSelected((s: any) => ({ ...s, status: v }))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="계획">계획</SelectItem>
+                        <SelectItem value="진행 중">진행 중</SelectItem>
+                        <SelectItem value="진행 중(관리필요)">진행 중<br />(관리필요)</SelectItem>
+                        <SelectItem value="일시 중단">일시 중단</SelectItem>
+                        <SelectItem value="완료">완료</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <Label>PJT NO</Label>
-                  <Input value={selected?.pjtNo ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, pjtNo: e.target.value }))} placeholder="예: PJT-25001" />
-                </div>
-                <div>
-                  <Label>프로젝트명</Label>
-                  <Input value={selected?.name ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, name: e.target.value }))} placeholder="예: Dryer Retrofit" />
-                </div>
-                <div>
-                  <Label>상태</Label>
-                  <Select value={selected?.status ?? "계획"} onValueChange={(v) => setSelected((s: any) => ({ ...s, status: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="계획">계획</SelectItem>
-                      <SelectItem value="진행 중">진행 중</SelectItem>
-                      <SelectItem value="진행 중(관리필요)">진행 중<br/>(관리필요)</SelectItem>
-                      <SelectItem value="일시 중단">일시 중단</SelectItem>
-                      <SelectItem value="완료">완료</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
 
-            {/* 담당자 정보 섹션 */}
-            <div className="border-t pt-4 space-y-4">
-              <div className="text-sm font-medium text-zinc-700 flex items-center gap-2">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                담당자 정보
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div>
-                  <Label>PM</Label>
-                  <Input value={selected?.pm ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, pm: e.target.value }))} placeholder="프로젝트 매니저" />
+              {/* 담당자 정보 섹션 */}
+              <div className="border-t pt-4 space-y-4">
+                <div className="text-sm font-medium text-zinc-700 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  담당자 정보
                 </div>
-                <div></div>
-                <div>
-                  <Label>영업 담당자</Label>
-                  <Input 
-                    value={salesManagersInput}
-                    onChange={(e) => {
-                      const inputValue = e.target.value;
-                      setSalesManagersInput(inputValue);
-                      const managers = inputValue.split(',').map(m => m.trim()).filter(Boolean);
-                      setSelected((s: any) => ({ ...s, salesManagers: managers }));
-                    }} 
-                    placeholder="담당자1, 담당자2" 
-                  />
-                  <p className="text-xs text-gray-500 mt-1">
-                    쉼표(,)로 구분하여 여러 담당자를 입력할 수 있습니다
-                  </p>
-                </div>
-                <div>
-                  <Label>기술 담당자</Label>
-                  <Input value={selected?.techManager ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, techManager: e.target.value }))} placeholder="기술 담당자" />
-                </div>
-              </div>
-            </div>
-
-            {/* 비고 섹션 */}
-            <div className="border-t pt-4 space-y-4">
-              <div className="text-sm font-medium text-zinc-700 flex items-center gap-2">
-                <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
-                추가 정보
-              </div>
-              <div>
-                <Label>비고</Label>
-                <Textarea value={selected?.note ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, note: e.target.value }))} placeholder="메모" />
-              </div>
-            </div>
-
-            {/* 위치 정보 섹션 */}
-            <div className="border-t pt-4 space-y-4">
-              <div className="text-sm font-medium text-zinc-700 flex items-center gap-2">
-                <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                위치 정보
-              </div>
-              <LocationManager
-                lat={selected?.lat}
-                lng={selected?.lng}
-                onLocationChange={(lat, lng) => setSelected((s: any) => ({ ...s, lat, lng }))}
-              />
-            </div>
-
-            {/* 비용 정보 섹션 */}
-            <div className="border-t pt-4 space-y-4">
-              <div className="text-sm font-medium text-zinc-700 flex items-center gap-2">
-                <div className="w-2 h-2 bg-amber-500 rounded-full"></div>
-                비용 정보
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <Label>예산 (KRW)</Label>
-                  <Input 
-                    type="text" 
-                    value={selected?.budget ? selected.budget.toLocaleString() : '0'} 
-                    onChange={(e) => {
-                      const rawValue = e.target.value;
-                      const numericValue = parseNumberFromString(rawValue);
-                      if (!isNaN(numericValue)) {
-                        setSelected((s: any) => ({ ...s, budget: numericValue }));
-                      }
-                    }} 
-                    placeholder="예: 1,000,000"
-                  />
-                </div>
-                <div>
-                  <Label>투입원가 (KRW)</Label>
-                  <Input 
-                    type="text" 
-                    value={selected?.actualCost ? selected.actualCost.toLocaleString() : '0'} 
-                    onChange={(e) => {
-                      const rawValue = e.target.value;
-                      const numericValue = parseNumberFromString(rawValue);
-                      if (!isNaN(numericValue)) {
-                        setSelected((s: any) => ({ ...s, actualCost: numericValue }));
-                      }
-                    }} 
-                    placeholder="실제 지출된 비용 (예: 1,000,000)" 
-                  />
-                  {selected?.budget > 0 && (
-                    <p className="text-xs text-amber-600 mt-1">
-                      ⚠️ 투입률이 70%를 넘으면 상태가 자동으로 "진행 중(관리필요)"로 변경됩니다
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <Label>PM</Label>
+                    <Input value={selected?.pm ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, pm: e.target.value }))} placeholder="프로젝트 매니저" />
+                  </div>
+                  <div></div>
+                  <div>
+                    <Label>영업 담당자</Label>
+                    <Input
+                      value={salesManagersInput}
+                      onChange={(e) => {
+                        const inputValue = e.target.value;
+                        setSalesManagersInput(inputValue);
+                        const managers = inputValue.split(',').map(m => m.trim()).filter(Boolean);
+                        setSelected((s: any) => ({ ...s, salesManagers: managers }));
+                      }}
+                      placeholder="담당자1, 담당자2"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      쉼표(,)로 구분하여 여러 담당자를 입력할 수 있습니다
                     </p>
-                  )}
+                  </div>
+                  <div>
+                    <Label>기술 담당자</Label>
+                    <Input value={selected?.techManager ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, techManager: e.target.value }))} placeholder="기술 담당자" />
+                  </div>
+                </div>
+              </div>
+
+              {/* 비고 섹션 */}
+              <div className="border-t pt-4 space-y-4">
+                <div className="text-sm font-medium text-zinc-700 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
+                  추가 정보
+                </div>
+                <div>
+                  <Label>비고</Label>
+                  <Textarea value={selected?.note ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, note: e.target.value }))} placeholder="메모" />
+                </div>
+              </div>
+
+              {/* 위치 정보 섹션 */}
+              <div className="border-t pt-4 space-y-4">
+                <div className="text-sm font-medium text-zinc-700 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                  위치 정보
+                </div>
+                <LocationManager
+                  lat={selected?.lat}
+                  lng={selected?.lng}
+                  onLocationChange={(lat, lng) => setSelected((s: any) => ({ ...s, lat, lng }))}
+                />
+              </div>
+
+              {/* 비용 정보 섹션 */}
+              <div className="border-t pt-4 space-y-4">
+                <div className="text-sm font-medium text-zinc-700 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-amber-500 rounded-full"></div>
+                  비용 정보
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label>예산 (KRW)</Label>
+                    <Input
+                      type="text"
+                      value={selected?.budget ? selected.budget.toLocaleString() : '0'}
+                      onChange={(e) => {
+                        const rawValue = e.target.value;
+                        const numericValue = parseNumberFromString(rawValue);
+                        if (!isNaN(numericValue)) {
+                          setSelected((s: any) => ({ ...s, budget: numericValue }));
+                        }
+                      }}
+                      placeholder="예: 1,000,000"
+                    />
+                  </div>
+                  <div>
+                    <Label>투입원가 (KRW)</Label>
+                    <Input
+                      type="text"
+                      value={selected?.actualCost ? selected.actualCost.toLocaleString() : '0'}
+                      onChange={(e) => {
+                        const rawValue = e.target.value;
+                        const numericValue = parseNumberFromString(rawValue);
+                        if (!isNaN(numericValue)) {
+                          setSelected((s: any) => ({ ...s, actualCost: numericValue }));
+                        }
+                      }}
+                      placeholder="실제 지출된 비용 (예: 1,000,000)"
+                    />
+                    {selected?.budget > 0 && (
+                      <p className="text-xs text-amber-600 mt-1">
+                        ⚠️ 투입률이 70%를 넘으면 상태가 자동으로 "진행 중(관리필요)"로 변경됩니다
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
             <MobileDialogFooter>
               <Button onClick={onSave} className="flex-1 mobile-modal-button bg-blue-600 hover:bg-blue-700 text-white">
-                <CheckCircle2 className="h-5 w-5 mr-2"/>저장하기
+                <CheckCircle2 className="h-5 w-5 mr-2" />저장하기
               </Button>
               <Button onClick={() => setOpen(false)} variant="outline" className="flex-1 mobile-modal-button border-gray-300 text-gray-600">
-                <XCircle className="h-5 w-5 mr-2"/>취소
+                <XCircle className="h-5 w-5 mr-2" />취소
               </Button>
             </MobileDialogFooter>
           </MobileDialogContent>
@@ -793,7 +793,7 @@ export default function CompanyOpsDashboard() {
             <div className="mobile-modal-content space-y-6 sm:pr-2 sm:pb-4 sm:px-0 sm:space-y-6">
               {/* 기본 정보 섹션 */}
               <div className="mobile-modal-section">
-                <button 
+                <button
                   onClick={() => toggleSection('basic')}
                   className="mobile-section-title basic sm:text-sm sm:font-medium sm:text-zinc-700 sm:flex sm:items-center sm:gap-2 w-full justify-between items-center cursor-pointer sm:cursor-default"
                 >
@@ -801,35 +801,35 @@ export default function CompanyOpsDashboard() {
                   <ChevronDown className={`h-5 w-5 transition-transform sm:hidden ${expandedSections.basic ? 'rotate-180' : ''}`} />
                 </button>
                 {expandedSections.basic && (
-                <div className="space-y-5 sm:grid sm:grid-cols-3 sm:gap-3 sm:space-y-0 sm:block">
-                  <div className="mobile-input-group sm:mb-0">
-                    <Label>프로젝트 번호 <span className="text-red-500">*</span></Label>
-                    <Input value={selected?.pjtNo ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, pjtNo: e.target.value }))} placeholder="예: PJT-25001" required />
+                  <div className="space-y-5 sm:grid sm:grid-cols-3 sm:gap-3 sm:space-y-0 sm:block">
+                    <div className="mobile-input-group sm:mb-0">
+                      <Label>프로젝트 번호 <span className="text-red-500">*</span></Label>
+                      <Input value={selected?.pjtNo ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, pjtNo: e.target.value }))} placeholder="예: PJT-25001" required />
+                    </div>
+                    <div className="mobile-input-group sm:mb-0">
+                      <Label>프로젝트명 <span className="text-red-500">*</span></Label>
+                      <Input value={selected?.name ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, name: e.target.value }))} placeholder="예: 건조기 개조 프로젝트" required />
+                    </div>
+                    <div className="mobile-input-group sm:mb-0">
+                      <Label>상태</Label>
+                      <Select value={selected?.status ?? "계획"} onValueChange={(v) => setSelected((s: any) => ({ ...s, status: v }))}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="계획">계획</SelectItem>
+                          <SelectItem value="진행 중">진행 중</SelectItem>
+                          <SelectItem value="진행 중(관리필요)">진행 중<br />(관리필요)</SelectItem>
+                          <SelectItem value="일시 중단">일시 중단</SelectItem>
+                          <SelectItem value="완료">완료</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
-                  <div className="mobile-input-group sm:mb-0">
-                    <Label>프로젝트명 <span className="text-red-500">*</span></Label>
-                    <Input value={selected?.name ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, name: e.target.value }))} placeholder="예: 건조기 개조 프로젝트" required />
-                  </div>
-                  <div className="mobile-input-group sm:mb-0">
-                    <Label>상태</Label>
-                    <Select value={selected?.status ?? "계획"} onValueChange={(v) => setSelected((s: any) => ({ ...s, status: v }))}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="계획">계획</SelectItem>
-                        <SelectItem value="진행 중">진행 중</SelectItem>
-                        <SelectItem value="진행 중(관리필요)">진행 중<br/>(관리필요)</SelectItem>
-                        <SelectItem value="일시 중단">일시 중단</SelectItem>
-                        <SelectItem value="완료">완료</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
                 )}
               </div>
 
               {/* 담당자 정보 섹션 */}
               <div className="mobile-modal-section sm:border-t sm:border-gray-200 sm:pt-4">
-                <button 
+                <button
                   onClick={() => toggleSection('manager')}
                   className="mobile-section-title manager sm:text-sm sm:font-medium sm:text-zinc-700 sm:flex sm:items-center sm:gap-2 w-full justify-between items-center cursor-pointer sm:cursor-default"
                 >
@@ -837,38 +837,38 @@ export default function CompanyOpsDashboard() {
                   <ChevronDown className={`h-5 w-5 transition-transform sm:hidden ${expandedSections.manager ? 'rotate-180' : ''}`} />
                 </button>
                 {expandedSections.manager && (
-                <div className="space-y-5 sm:grid sm:grid-cols-2 sm:gap-6 sm:space-y-0 sm:block">
-                  <div className="mobile-input-group sm:mb-0">
-                    <Label>담당자 (PM)</Label>
-                    <Input value={selected?.pm ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, pm: e.target.value }))} placeholder="담당 PM 이름" />
+                  <div className="space-y-5 sm:grid sm:grid-cols-2 sm:gap-6 sm:space-y-0 sm:block">
+                    <div className="mobile-input-group sm:mb-0">
+                      <Label>담당자 (PM)</Label>
+                      <Input value={selected?.pm ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, pm: e.target.value }))} placeholder="담당 PM 이름" />
+                    </div>
+                    <div className="mobile-input-group sm:mb-0">
+                      <Label>기술 책임자</Label>
+                      <Input value={selected?.techManager ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, techManager: e.target.value }))} placeholder="기술 담당자 이름" />
+                    </div>
+                    <div className="mobile-input-group sm:mb-0 sm:col-span-2">
+                      <Label>영업 담당자</Label>
+                      <Input
+                        value={salesManagersInput}
+                        onChange={(e) => {
+                          const inputValue = e.target.value;
+                          setSalesManagersInput(inputValue);
+                          const managers = inputValue.split(',').map(m => m.trim()).filter(Boolean);
+                          setSelected((s: any) => ({ ...s, salesManagers: managers }));
+                        }}
+                        placeholder="담당자1, 담당자2"
+                      />
+                      <p className="text-xs text-gray-500 mt-2 leading-relaxed">
+                        쉼표(,)로 구분하여 여러 담당자를 입력할 수 있습니다
+                      </p>
+                    </div>
                   </div>
-                  <div className="mobile-input-group sm:mb-0">
-                    <Label>기술 책임자</Label>
-                    <Input value={selected?.techManager ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, techManager: e.target.value }))} placeholder="기술 담당자 이름" />
-                  </div>
-                  <div className="mobile-input-group sm:mb-0 sm:col-span-2">
-                    <Label>영업 담당자</Label>
-                    <Input 
-                      value={salesManagersInput}
-                      onChange={(e) => {
-                        const inputValue = e.target.value;
-                        setSalesManagersInput(inputValue);
-                        const managers = inputValue.split(',').map(m => m.trim()).filter(Boolean);
-                        setSelected((s: any) => ({ ...s, salesManagers: managers }));
-                      }} 
-                      placeholder="담당자1, 담당자2" 
-                    />
-                    <p className="text-xs text-gray-500 mt-2 leading-relaxed">
-                      쉼표(,)로 구분하여 여러 담당자를 입력할 수 있습니다
-                    </p>
-                  </div>
-                </div>
                 )}
               </div>
 
               {/* 비고 섹션 */}
               <div className="mobile-modal-section sm:border-t sm:border-gray-200 sm:pt-4">
-                <button 
+                <button
                   onClick={() => toggleSection('info')}
                   className="mobile-section-title info sm:text-sm sm:font-medium sm:text-zinc-700 sm:flex sm:items-center sm:gap-2 w-full justify-between items-center cursor-pointer sm:cursor-default"
                 >
@@ -876,10 +876,10 @@ export default function CompanyOpsDashboard() {
                   <ChevronDown className={`h-5 w-5 transition-transform sm:hidden ${expandedSections.info ? 'rotate-180' : ''}`} />
                 </button>
                 {expandedSections.info && (
-                <div className="mobile-input-group">
-                  <Label>메모</Label>
-                  <Textarea value={selected?.note ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, note: e.target.value }))} placeholder="프로젝트 관련 메모를 입력하세요" />
-                </div>
+                  <div className="mobile-input-group">
+                    <Label>메모</Label>
+                    <Textarea value={selected?.note ?? ""} onChange={(e) => setSelected((s: any) => ({ ...s, note: e.target.value }))} placeholder="프로젝트 관련 메모를 입력하세요" />
+                  </div>
                 )}
               </div>
 
@@ -900,37 +900,37 @@ export default function CompanyOpsDashboard() {
                 <div className="mobile-section-title cost sm:text-sm sm:font-medium sm:text-zinc-700 sm:flex sm:items-center sm:gap-2">
                   비용 정보
                 </div>
-                                <div className="space-y-5 sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0">
+                <div className="space-y-5 sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0">
                   <div className="mobile-input-group sm:mb-0">
                     <Label>💰 예산</Label>
-                    <Input 
-                      type="text" 
+                    <Input
+                      type="text"
                       inputMode="numeric"
-                      value={selected?.budget ? selected.budget.toLocaleString() : '0'} 
+                      value={selected?.budget ? selected.budget.toLocaleString() : '0'}
                       onChange={(e) => {
                         const rawValue = e.target.value;
                         const numericValue = parseNumberFromString(rawValue);
                         if (!isNaN(numericValue)) {
                           setSelected((s: any) => ({ ...s, budget: numericValue }));
                         }
-                      }} 
+                      }}
                       placeholder="예: 1,000,000"
                     />
                   </div>
                   <div className="mobile-input-group sm:mb-0">
                     <Label>💸 실제 비용</Label>
-                    <Input 
-                      type="text" 
+                    <Input
+                      type="text"
                       inputMode="numeric"
-                      value={selected?.actualCost ? selected.actualCost.toLocaleString() : '0'} 
+                      value={selected?.actualCost ? selected.actualCost.toLocaleString() : '0'}
                       onChange={(e) => {
                         const rawValue = e.target.value;
                         const numericValue = parseNumberFromString(rawValue);
                         if (!isNaN(numericValue)) {
                           setSelected((s: any) => ({ ...s, actualCost: numericValue }));
                         }
-                      }} 
-                      placeholder="실제 지출 비용 (예: 800,000)" 
+                      }}
+                      placeholder="실제 지출 비용 (예: 800,000)"
                     />
                     {selected?.budget > 0 && (
                       <p className="text-xs text-amber-600 mt-2 leading-relaxed">
@@ -939,16 +939,16 @@ export default function CompanyOpsDashboard() {
                     )}
                   </div>
                 </div>
+              </div>
             </div>
-          </div>
-          <DialogFooter>
-            <div className="flex items-center gap-2">
-              <Button onClick={() => setOpen(false)} variant="ghost"><XCircle className="h-4 w-4 mr-1"/>취소</Button>
-              <Button onClick={onSave}><CheckCircle2 className="h-4 w-4 mr-1"/>저장</Button>
-            </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            <DialogFooter>
+              <div className="flex items-center gap-2">
+                <Button onClick={() => setOpen(false)} variant="ghost"><XCircle className="h-4 w-4 mr-1" />취소</Button>
+                <Button onClick={onSave}><CheckCircle2 className="h-4 w-4 mr-1" />저장</Button>
+              </div>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* 설비이력 관리 모달 */}
@@ -961,7 +961,7 @@ export default function CompanyOpsDashboard() {
                 설비이력 관리
               </MobileDialogTitle>
             </MobileDialogHeader>
-            
+
             <div className="space-y-4 px-4 sm:px-0">
               {/* 모바일: 헤더와 빠른 추가 버튼 */}
               <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
@@ -969,7 +969,7 @@ export default function CompanyOpsDashboard() {
                   총 <span className="font-semibold text-purple-600">{equipmentHistory.length}</span>건의 이력이 있습니다.
                 </div>
                 <div className="flex gap-2 sm:gap-2">
-                  <Button 
+                  <Button
                     onClick={() => onAddEquipment(true)}
                     className="flex-1 sm:flex-none bg-red-600 hover:bg-red-700 sm:bg-purple-600 sm:hover:bg-purple-700"
                     size="sm"
@@ -978,7 +978,7 @@ export default function CompanyOpsDashboard() {
                     <span className="sm:hidden">🚨 긴급 추가</span>
                     <span className="hidden sm:inline">새 이력 추가</span>
                   </Button>
-                  <Button 
+                  <Button
                     onClick={() => onAddEquipment(false)}
                     variant="outline"
                     className="flex-1 sm:hidden"
@@ -1009,7 +1009,7 @@ export default function CompanyOpsDashboard() {
                       <FileText className="h-16 w-16 mx-auto mb-4 text-gray-300" />
                       <div className="text-lg font-medium mb-2 text-gray-500">설비 이력이 없습니다</div>
                       <div className="text-sm text-gray-400 mb-4">첫 번째 이력을 추가해보세요</div>
-                      <Button 
+                      <Button
                         onClick={() => onAddEquipment(false)}
                         className="bg-purple-600 hover:bg-purple-700"
                       >
@@ -1023,8 +1023,8 @@ export default function CompanyOpsDashboard() {
                 <EquipmentHistoryTable
                   equipmentHistory={equipmentHistory}
                   onUpdate={(id: string, field: string, value: any) => {
-                    setEquipmentHistory(prev => 
-                      prev.map(item => 
+                    setEquipmentHistory(prev =>
+                      prev.map(item =>
                         item.id === id ? { ...item, [field]: value } : item
                       )
                     );
@@ -1044,59 +1044,59 @@ export default function CompanyOpsDashboard() {
           </MobileDialogContent>
         </MobileDialog>
       ) : (
-      <Dialog open={equipmentHistoryOpen} onOpenChange={setEquipmentHistoryOpen}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-purple-600" />
-              설비이력 관리 - {selected?.name || "프로젝트"}
-            </DialogTitle>
-          </DialogHeader>
-          
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <div className="text-sm text-gray-600">
-                총 <span className="font-semibold text-purple-600">{equipmentHistory.length}</span>건의 이력이 있습니다.
+        <Dialog open={equipmentHistoryOpen} onOpenChange={setEquipmentHistoryOpen}>
+          <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5 text-purple-600" />
+                설비이력 관리 - {selected?.name || "프로젝트"}
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div className="text-sm text-gray-600">
+                  총 <span className="font-semibold text-purple-600">{equipmentHistory.length}</span>건의 이력이 있습니다.
+                </div>
+                <Button
+                  onClick={() => {
+                    const newHistory = {
+                      id: Math.random().toString(36).slice(2),
+                      date: new Date().toISOString().split('T')[0],
+                      description: "",
+                      cost: 0
+                    };
+                    setEquipmentHistory(prev => [...prev, newHistory]);
+                  }}
+                  className="bg-purple-600 hover:bg-purple-700"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  새 이력 추가
+                </Button>
               </div>
-              <Button 
-                onClick={() => {
-                  const newHistory = {
-                    id: Math.random().toString(36).slice(2),
-                    date: new Date().toISOString().split('T')[0],
-                    description: "",
-                    cost: 0
-                  };
-                  setEquipmentHistory(prev => [...prev, newHistory]);
+
+              <EquipmentHistoryTable
+                equipmentHistory={equipmentHistory}
+                onUpdate={(id: string, field: string, value: any) => {
+                  setEquipmentHistory(prev =>
+                    prev.map(item =>
+                      item.id === id ? { ...item, [field]: value } : item
+                    )
+                  );
                 }}
-                className="bg-purple-600 hover:bg-purple-700"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                새 이력 추가
-              </Button>
+                onDelete={(id: string) => {
+                  setEquipmentHistory(prev => prev.filter(item => item.id !== id));
+                }}
+              />
             </div>
 
-            <EquipmentHistoryTable
-              equipmentHistory={equipmentHistory}
-              onUpdate={(id: string, field: string, value: any) => {
-                setEquipmentHistory(prev => 
-                  prev.map(item => 
-                    item.id === id ? { ...item, [field]: value } : item
-                  )
-                );
-              }}
-              onDelete={(id: string) => {
-                setEquipmentHistory(prev => prev.filter(item => item.id !== id));
-              }}
-            />
-          </div>
-
-          <DialogFooter>
-            <Button onClick={() => setEquipmentHistoryOpen(false)} variant="outline">
-              닫기
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            <DialogFooter>
+              <Button onClick={() => setEquipmentHistoryOpen(false)} variant="outline">
+                닫기
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* 일정 및 인원투입 관리 모달 */}
@@ -1116,7 +1116,7 @@ export default function CompanyOpsDashboard() {
               일정 및 인원투입 관리 - {selectedSchedule?.name || "프로젝트"}
             </DialogTitle>
           </DialogHeader>
-          
+
           <div className="space-y-6">
             <div className="bg-gray-50 rounded-lg p-4">
               <div className="grid grid-cols-2 gap-4 text-sm">
@@ -1168,10 +1168,10 @@ export default function CompanyOpsDashboard() {
           <DialogFooter>
             <div className="flex items-center gap-2">
               <Button onClick={() => setScheduleOpen(false)} variant="ghost">
-                <XCircle className="h-4 w-4 mr-1"/>취소
+                <XCircle className="h-4 w-4 mr-1" />취소
               </Button>
               <Button onClick={saveSchedule}>
-                <CheckCircle2 className="h-4 w-4 mr-1"/>저장
+                <CheckCircle2 className="h-4 w-4 mr-1" />저장
               </Button>
             </div>
           </DialogFooter>
@@ -1184,7 +1184,7 @@ export default function CompanyOpsDashboard() {
           {(() => {
             let calculatedBudget = 0;
             let calculatedActualCost = 0;
-            
+
             if (selectedCostHistory.costHistory && selectedCostHistory.costHistory.length > 0) {
               const latestHistory = selectedCostHistory.costHistory[0];
               calculatedBudget = latestHistory.budget;
@@ -1193,7 +1193,7 @@ export default function CompanyOpsDashboard() {
               calculatedBudget = selectedCostHistory.budget || 0;
               calculatedActualCost = selectedCostHistory.actualCost || 0;
             }
-            
+
             return (
               <CostHistoryManager
                 projectId={selectedCostHistory.id}
